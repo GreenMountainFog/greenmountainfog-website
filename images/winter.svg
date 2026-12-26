@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 720">
+  <defs>
+    <radialGradient id="glow">
+      <stop stop-color="#fff8b8"/><stop offset=".22" stop-color="#ffcd69" stop-opacity=".7"/>
+      <stop offset=".54" stop-color="#ffbe49" stop-opacity=".22"/><stop offset="1" stop-color="#ffb840" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ice" x2=".2" y2="1">
+      <stop stop-color="#fff6e9"/><stop offset="1" stop-color="#a5c4d5"/>
+    </linearGradient>
+    <linearGradient id="bough" x1="0" x2=".3" y2="1">
+      <stop stop-color="#448c82"/><stop offset=".55" stop-color="#24605d"/><stop offset="1" stop-color="#0c3339"/>
+    </linearGradient>
+    <g id="spruce" fill="currentColor">
+      <path d="M0 0 Q-6 38 -25 63 L-12 59 Q-25 88 -40 98 L-24 94 Q-35 123 -57 136 L-35 132 Q-49 160 -70 173 L-43 169 Q-58 200 -87 215 L-46 210 L-54 217 L-5 213 V240 H5 V213 L60 220 L52 211 L83 214 Q55 194 45 169 L66 172 Q46 155 35 130 L56 135 Q35 115 25 92 L39 96 Q20 80 13 59 L24 62 Q8 37 0 0"/>
+    </g>
+    <g id="tier">
+      <path fill="url(#bough)" d="M0-166 C-16-115-62-49-118-34 L-106-29 Q-143-7-184-6 Q-177 0-159 3 L-196 15 Q-158 32-102 17 L-114 25 Q-68 24-30 12 L-47 26 Q-14 25 3 16 L53 29 L44 19 Q100 33 144 20 L133 17 Q171 26 201 8 Q163 8 145-8 L178-10 Q127-19 103-39 L113-40 C65-59 21-119 0-166Z"/>
+      <path fill="#0f4443" opacity=".65" d="M0-132 Q-26-39-132 7 Q-72 4-17-29 L-45 4 Q-5-5 11-27 Q66 8 135 8 Q45-27 0-132Z"/>
+      <path fill="url(#ice)" d="M-107-47 Q-140-14-180-11 Q-200-9-180-3 Q-162 2-150-3 Q-126 1-103-17 Q-82-17-56-47 Q-97-30-107-47Z M28-62 Q78-11 112-13 Q124 0 142-2 Q168 7 183-8 Q147-14 117-36 Q72-30 28-62Z"/>
+      <path fill="#ecf8f7" opacity=".75" d="M-94-24 Q-58-46-32-74 Q-50-41-94-24 M74-26 Q51-34 16-71 Q43-34 74-26"/>
+    </g>
+    <g id="light"><circle r="19" fill="url(#glow)"/><circle r="3.35" fill="#ffface"/><circle r="2.2" fill="#fff"/></g>
+    <g id="berry"><path stroke="#efc48a" stroke-width="3" d="M0-12v7"/><circle r="9" fill="#ab3241"/><circle cx="-1" cy="-2" r="7" fill="#e2534b"/><circle cx="-3" cy="-4" r="2" fill="#ffe1bd"/></g>
+    <g id="spark" fill="#fff6cc"><path d="M0-12 2-2 9 0 2 2 0 12-2 2-9 0-2-2Z"/></g>
+  </defs>
+  <!-- The near shore -->
+  <g color="#203952">
+    <use xlink:href="#spruce" transform="translate(574 275) scale(1.18 1.6)"/>
+    <use xlink:href="#spruce" transform="translate(462 353) scale(.9 1.3)"/>
+    <use xlink:href="#spruce" transform="translate(142 475) scale(.58 .92)"/>
+    <use xlink:href="#spruce" transform="translate(84 540) scale(.52 .72)"/>
+  </g>
+  <g color="#112b38">
+    <use xlink:href="#spruce" transform="translate(626 188) scale(1.35 2.1)"/>
+    <use xlink:href="#spruce" transform="translate(532 410) scale(.85 1.1)"/>
+    <use xlink:href="#spruce" transform="translate(184 421) scale(.77 1.28)"/>
+    <use xlink:href="#spruce" transform="translate(112 561) scale(.55 .82)"/>
+  </g>
+  <path fill="#95b6c9" d="M0 720 Q150 664 304 656 Q400 649 481 612 Q531 598 640 564 V720Z"/>
+  <path fill="url(#ice)" d="M0 720 Q186 636 326 631 Q414 628 473 639 Q561 652 640 620 V720Z"/>
+  <path fill="#7193ad" opacity=".5" d="M64 720 Q223 660 395 662 L270 678 Q492 642 622 669 Q436 664 291 720Z"/>
+  <g transform="translate(339 0)">
+    <path fill="#16262e" d="M-11 652 L-4 96 H4 L13 652Z"/>
+    <use xlink:href="#tier" transform="translate(0 583) scale(1.11 1.48)"/>
+    <use xlink:href="#tier" transform="translate(0 497) scale(.965 1.32)"/>
+    <use xlink:href="#tier" transform="translate(0 413) scale(.815 1.14)"/>
+    <use xlink:href="#tier" transform="translate(0 338) scale(.68 .97)"/>
+    <use xlink:href="#tier" transform="translate(0 262) scale(.526 .82)"/>
+    <use xlink:href="#tier" transform="translate(0 195) scale(.367 .645)"/>
+    <g fill="none" stroke="#e8b768" stroke-width="1.7" opacity=".67">
+      <path d="M-40 185 Q1 213 50 177 M-74 246 Q-8 283 73 225 M-98 311 Q-43 353 104 299 M-117 392 Q-2 430 119 366 M-144 466 Q-53 510 155 439 M-184 546 Q-17 612 176 524"/>
+    </g>
+    <use xlink:href="#light" transform="translate(-40.0 185.0) scale(1.33)"/>
+    <use xlink:href="#light" transform="translate(-19.0 195.0) scale(0.75)"/>
+    <use xlink:href="#light" transform="translate(3.0 197.0) scale(1.19)"/>
+    <use xlink:href="#light" transform="translate(26.0 191.0) scale(0.84)"/>
+    <use xlink:href="#light" transform="translate(50.0 177.0) scale(1.34)"/>
+    <use xlink:href="#light" transform="translate(-74.0 246.0) scale(0.75)"/>
+    <use xlink:href="#light" transform="translate(-51.6 255.7) scale(1.28)"/>
+    <use xlink:href="#light" transform="translate(-28.3 260.1) scale(1.16)"/>
+    <use xlink:href="#light" transform="translate(-4.2 259.2) scale(1.26)"/>
+    <use xlink:href="#light" transform="translate(20.7 253.1) scale(1.35)"/>
+    <use xlink:href="#light" transform="translate(46.4 241.7) scale(0.89)"/>
+    <use xlink:href="#light" transform="translate(73.0 225.0) scale(0.95)"/>
+    <use xlink:href="#light" transform="translate(-98.0 311.0) scale(1.17)"/>
+    <use xlink:href="#light" transform="translate(-82.8 320.0) scale(0.91)"/>
+    <use xlink:href="#light" transform="translate(-64.8 326.0) scale(0.90)"/>
+    <use xlink:href="#light" transform="translate(-43.8 329.0) scale(0.88)"/>
+    <use xlink:href="#light" transform="translate(-20.0 329.0) scale(1.26)"/>
+    <use xlink:href="#light" transform="translate(6.7 326.0) scale(1.27)"/>
+    <use xlink:href="#light" transform="translate(36.2 320.0) scale(1.23)"/>
+    <use xlink:href="#light" transform="translate(68.7 311.0) scale(0.88)"/>
+    <use xlink:href="#light" transform="translate(104.0 299.0) scale(1.30)"/>
+    <use xlink:href="#light" transform="translate(-117.0 392.0) scale(1.05)"/>
+    <use xlink:href="#light" transform="translate(-93.9 398.6) scale(0.88)"/>
+    <use xlink:href="#light" transform="translate(-70.8 403.1) scale(1.02)"/>
+    <use xlink:href="#light" transform="translate(-47.5 405.6) scale(1.00)"/>
+    <use xlink:href="#light" transform="translate(-24.0 406.1) scale(0.79)"/>
+    <use xlink:href="#light" transform="translate(-0.5 404.5) scale(1.08)"/>
+    <use xlink:href="#light" transform="translate(23.2 400.9) scale(0.96)"/>
+    <use xlink:href="#light" transform="translate(46.9 395.2) scale(1.09)"/>
+    <use xlink:href="#light" transform="translate(70.8 387.5) scale(1.31)"/>
+    <use xlink:href="#light" transform="translate(94.9 377.8) scale(1.13)"/>
+    <use xlink:href="#light" transform="translate(119.0 366.0) scale(0.99)"/>
+    <use xlink:href="#light" transform="translate(-144.0 466.0) scale(1.27)"/>
+    <use xlink:href="#light" transform="translate(-128.0 472.5) scale(1.35)"/>
+    <use xlink:href="#light" transform="translate(-110.4 477.5) scale(1.04)"/>
+    <use xlink:href="#light" transform="translate(-91.2 480.8) scale(1.32)"/>
+    <use xlink:href="#light" transform="translate(-70.3 482.6) scale(0.75)"/>
+    <use xlink:href="#light" transform="translate(-47.9 482.7) scale(0.83)"/>
+    <use xlink:href="#light" transform="translate(-23.8 481.2) scale(0.85)"/>
+    <use xlink:href="#light" transform="translate(2.0 478.2) scale(1.31)"/>
+    <use xlink:href="#light" transform="translate(29.3 473.6) scale(1.16)"/>
+    <use xlink:href="#light" transform="translate(58.3 467.3) scale(1.18)"/>
+    <use xlink:href="#light" transform="translate(88.9 459.5) scale(0.91)"/>
+    <use xlink:href="#light" transform="translate(121.1 450.0) scale(1.04)"/>
+    <use xlink:href="#light" transform="translate(155.0 439.0) scale(1.28)"/>
+    <use xlink:href="#light" transform="translate(-184.0 546.0) scale(0.80)"/>
+    <use xlink:href="#light" transform="translate(-161.6 554.1) scale(0.81)"/>
+    <use xlink:href="#light" transform="translate(-139.0 560.9) scale(0.77)"/>
+    <use xlink:href="#light" transform="translate(-116.2 566.2) scale(1.03)"/>
+    <use xlink:href="#light" transform="translate(-93.1 570.2) scale(1.25)"/>
+    <use xlink:href="#light" transform="translate(-69.8 572.9) scale(1.08)"/>
+    <use xlink:href="#light" transform="translate(-46.2 574.2) scale(0.98)"/>
+    <use xlink:href="#light" transform="translate(-22.5 574.1) scale(1.05)"/>
+    <use xlink:href="#light" transform="translate(1.5 572.6) scale(0.85)"/>
+    <use xlink:href="#light" transform="translate(25.8 569.8) scale(1.32)"/>
+    <use xlink:href="#light" transform="translate(50.2 565.6) scale(0.96)"/>
+    <use xlink:href="#light" transform="translate(74.9 560.0) scale(0.88)"/>
+    <use xlink:href="#light" transform="translate(99.8 553.0) scale(0.93)"/>
+    <use xlink:href="#light" transform="translate(125.0 544.7) scale(1.24)"/>
+    <use xlink:href="#light" transform="translate(150.4 535.0) scale(0.93)"/>
+    <use xlink:href="#light" transform="translate(176.0 524.0) scale(1.29)"/>
+    <use xlink:href="#berry" transform="translate(-19.0 161.0) scale(0.80)"/>
+    <use xlink:href="#berry" transform="translate(35.0 216.0) scale(0.83)"/>
+    <use xlink:href="#berry" transform="translate(-41.0 230.0) scale(0.84)"/>
+    <use xlink:href="#berry" transform="translate(-20.0 292.0) scale(0.89)"/>
+    <use xlink:href="#berry" transform="translate(62.0 277.0) scale(0.88)"/>
+    <use xlink:href="#berry" transform="translate(-79.0 365.0) scale(0.94)"/>
+    <use xlink:href="#berry" transform="translate(8.0 355.0) scale(0.93)"/>
+    <use xlink:href="#berry" transform="translate(68.0 400.0) scale(0.97)"/>
+    <use xlink:href="#berry" transform="translate(-114.0 439.0) scale(0.99)"/>
+    <use xlink:href="#berry" transform="translate(-25.0 445.0) scale(1.00)"/>
+    <use xlink:href="#berry" transform="translate(120.0 493.0) scale(1.03)"/>
+    <use xlink:href="#berry" transform="translate(-81.0 520.0) scale(1.05)"/>
+    <use xlink:href="#berry" transform="translate(21.0 529.0) scale(1.06)"/>
+    <use xlink:href="#berry" transform="translate(-145.0 578.0) scale(1.09)"/>
+    <use xlink:href="#berry" transform="translate(84.0 580.0) scale(1.09)"/>
+    <use xlink:href="#spark" transform="translate(-88.0 309.0) scale(1.00)"/>
+    <use xlink:href="#spark" transform="translate(34.0 245.0) scale(1.00)"/>
+    <use xlink:href="#spark" transform="translate(-46.0 402.0) scale(1.00)"/>
+    <use xlink:href="#spark" transform="translate(139.0 445.0) scale(1.00)"/>
+    <use xlink:href="#spark" transform="translate(34.0 566.0) scale(1.00)"/>
+    <use xlink:href="#spark" transform="translate(-132.0 562.0) scale(1.00)"/>
+    <g transform="translate(0 84)">
+      <circle r="84" fill="url(#glow)"/>
+      <path fill="#fff5bf" d="M0-45 8-11 33-25 13-4 53 0 13 5 30 25 7 12 0 50-7 12-30 25-13 5-53 0-13-4-33-25-8-11Z"/>
+      <path fill="#f5b953" d="M0-45 0 0 8-11 M53 0 0 0 13 5 M0 50 0 0-7 12 M-53 0 0 0-13-4"/>
+      <circle r="5" fill="white"/>
+    </g>
+  </g>
+  <use xlink:href="#spark" x="164" y="230"/>
+  <use xlink:href="#spark" x="493" y="127"/>
+  <use xlink:href="#spark" x="541" y="238"/>
+  <use xlink:href="#spark" x="235" y="90"/>
+</svg>
