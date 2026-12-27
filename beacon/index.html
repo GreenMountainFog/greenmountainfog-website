@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#081424">
+  <meta name="description" content="Play Beacon Bay, a free pixel-art action RPG. Save three shores of Lake Champlain from the Hollow Tide.">
+  <title>Beacon Bay · Green Mountain Fog</title>
+  <link rel="icon" href="/images/favicon.svg">
+  <link rel="stylesheet" href="./bay.css">
+  <script src="./world.js" defer></script>
+  <script src="./art.js" defer></script>
+  <script src="./play.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <a href="/"><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg>Green Mountain Fog</a>
+    <nav aria-label="Game controls">
+      <button id="sound" aria-label="Sound effects" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="off" d="m17 10 5 5m0-5-5 5"/></svg></button>
+      <button id="help" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4q-3 1-3 3M12 19v.5"/></svg></button>
+      <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+    </nav>
+  </header>
+  <div id="frame">
+    <canvas width="480" height="320" id="screen" aria-label="Beacon Bay game world"></canvas>
+    <div id="hud" hidden>
+      <div class="vitals">
+        <span class="heart">♥</span>
+        <div><div id="hp"><i></i></div><div id="xp"><i></i></div></div>
+        <b id="level"></b>
+      </div>
+      <div id="task" role="status"></div>
+    </div>
+    <div id="message" role="status"></div>
+    <section id="title">
+      <span class="over">Lake Champlain &nbsp; ✦ &nbsp; Vermont</span>
+      <h1>Beacon<br>Bay</h1>
+      <p>The fog has swallowed the shore.<br>Light the three beacons and defeat the Hollow King.</p>
+      <button id="start" class="gold">Start adventure <span>▶</span></button>
+      <button id="fresh" hidden>Start over</button>
+    </section>
+    <section id="overlay" hidden>
+      <div class="card" role="dialog" aria-labelledby="heading" aria-modal="true">
+        <span class="over" id="caption"></span>
+        <h2 id="heading"></h2>
+        <div id="details"></div>
+        <div id="options"></div>
+      </div>
+    </section>
+    <noscript>Enable JavaScript to play.</noscript>
+  </div>
+  <div id="pad" hidden>
+    <div id="stick" aria-label="Movement joystick"><i></i></div>
+    <button id="dash" aria-label="Dash"><svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-12 6 6-6 6"/></svg>Dash</button>
+    <button id="strike" aria-label="Hold to attack"><svg viewBox="0 0 24 24"><path d="m9 16 11-11 1-3-4 1L6 14M3 11l10 10m-6-5-5 5"/></svg>Strike</button>
+  </div>
+  <footer>
+    <span class="keys"><kbd>WASD</kbd> or <kbd>↑ ← ↓ →</kbd> Move &nbsp; <kbd>Space</kbd> Strike &nbsp; <kbd>Shift</kbd> Dash &nbsp; <kbd>P</kbd> Pause</span>
+    <span class="touch">Move with the stick · Hold Strike · Tap Dash</span>
+    <span id="record">Beacon Bay &nbsp; / &nbsp; Action RPG</span>
+  </footer>
+</main>
+</body>
+</html>
