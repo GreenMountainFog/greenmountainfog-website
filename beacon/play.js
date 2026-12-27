@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
   const $=id=>document.getElementById(id);
-  const overlay=$('overlay'), canvas=$('screen'), board=$('frame');
+  const overlay=$('overlay'), canvas=$('screen');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const saveKey='gmf.beacon.v1',timeKey=saveKey+'.best';
   const keys=new Set(), stick=$('stick');
@@ -29,7 +29,7 @@
     $('fresh').hidden=!load();
     $('record').textContent=read(timeKey)?'Fastest crossing  ·  '+time(read(timeKey)):'Beacon Bay  /  Action RPG';
   }
-  // Short, non-musical sound effects. Audio is opt-in.
+  // Short sound effects. Audio is opt-in.
   function effect(kind){
     if(!sound||!audio)return;
     const [start,end,length]=({slash:[430,66,.09],hit:[145,48,.08],hurt:[98,27,.2],level:[260,820,.19],
@@ -50,12 +50,12 @@
     stick.firstElementChild.style.transform='';
   }
   function close(){
-    modal='';overlay.hidden=true;resetInput();carry=0;frameTime=0;
-    $('title').inert=false;$('pad').inert=false;
+    modal='';refresh=true;overlay.hidden=true;resetInput();carry=0;frameTime=0;
+    $('title').inert=false;$('pad').inert=false;document.body.classList.remove('modal');
   }
   function show(type,label,heading,html,buttons){
-    resetInput();modal=type;overlay.hidden=false;overlay.scrollTop=0;
-    $('title').inert=true;$('pad').inert=true;
+    resetInput();refresh=true;modal=type;overlay.hidden=false;overlay.scrollTop=0;
+    $('title').inert=true;$('pad').inert=true;document.body.classList.add('modal');
     $('caption').textContent=label;$('heading').textContent=heading;$('details').innerHTML=html;
     $('options').replaceChildren();
     buttons.forEach(([name,fn,style=''])=>{
@@ -101,7 +101,7 @@
         Bay.choices(g).map(i=>['<b>'+Bay.skills[i][0]+'</b><span>'+Bay.skills[i][1]+'</span>',()=>{
           Bay.improve(g,i);
           if(g.boss){g.checkpoint=Bay.bossSave(g);store(saveKey,g.checkpoint)}
-          close();
+          updateHUD();close();
         },'skill']));
     }else if(g.mode==='clear'){
       const next=Bay.next(g);
@@ -126,17 +126,27 @@
     const g=game,p=g.p;
     $('hp').firstElementChild.style.width=p.hp/p.max*100+'%';
     $('xp').firstElementChild.style.width=p.xp/p.need*100+'%';
-    $('level').textContent='Lv '+p.level;
+    const level='Lv '+p.level;
+    if($('level').textContent!==level)$('level').textContent=level;
     const task=!g.mobs.length?'Reach the beacon':g.boss?'Hollow King':'Wave '+g.wave+'/2 · '+g.mobs.length+' left';
     if($('task').textContent!==task)$('task').textContent=task;
     $('dash').classList.toggle('cool',p.roll>0);
-    $('message').textContent=g.noteTime>0&&g.mode==='play'?g.note:'';
+    const message=g.noteTime>0&&g.mode==='play'?g.note:'';
+    if($('message').textContent!==message)$('message').textContent=message;
   }
   const playing=()=>game&&!modal&&game.mode==='play';
   window.addEventListener('keydown',e=>{
+    if(modal&&e.key==='Tab'){
+      const options=[...$('options').children];
+      const index=options.indexOf(document.activeElement);
+      e.preventDefault();
+      options[(index+(e.shiftKey?-1:1)+options.length)%options.length].focus();
+      return;
+    }
     if(e.metaKey||e.ctrlKey||e.altKey)return;
     if(e.code==='Escape'||e.code==='KeyP'){
-      if(!e.repeat)pause();return;
+      if(!e.repeat)pause();
+      return;
     }
     if(!playing()||!['KeyA','KeyS','KeyD','KeyW','ArrowLeft','ArrowUp','ArrowRight','ArrowDown','Space','ShiftLeft','ShiftRight','KeyX'].includes(e.code))return;
     e.preventDefault();keys.add(e.code);
@@ -189,6 +199,8 @@
     tap=roll=false;
     return result;
   }
+  let lastDraw=-1000, refresh=true;
+  new ResizeObserver(()=>refresh=true).observe(canvas);
   function frame(now){
     const elapsed=frameTime?Math.min(.1,(now-frameTime)/1000):0;
     frameTime=now;
@@ -207,7 +219,10 @@
       game.events.length=0;updateHUD();
       if(game.mode!=='play')transition();
     }
-    Art(game,clock,reduced.matches);
+    if(refresh||playing()||(!modal&&!game&&!reduced.matches&&now-lastDraw>40)){
+      Art(game,clock,reduced.matches);
+      refresh=false;lastDraw=now;
+    }
     requestAnimationFrame(frame);
   }
   title();requestAnimationFrame(frame);

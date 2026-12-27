@@ -1,7 +1,7 @@
 'use strict';
 const Art = (canvas=>{
   const ctx=canvas.getContext('2d',{alpha:false});
-  const {clamp,dist,angle,beacon}=Bay;
+  const {clamp,angle,beacon}=Bay;
   let c=ctx,seed=5,cache,key;
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))}
@@ -144,6 +144,15 @@ const Art = (canvas=>{
       box(x,y,2,h-y,'#0b172b');box(x,y,2,3,'#5b8f9f');
       if(rand()<.6)box(x,y+3,2,rand()*7,'#24405a');
     }
+    if(mobile){
+      // A rocky overlook keeps the keeper clear of the phone's title controls.
+      const ledge=Math.round(h*.61);
+      for(let x=0;x<Math.floor(w*.46);x+=2){
+        const y=ledge+Math.round(Math.sin(x*.07)*2);
+        box(x,y,2,4+Math.max(0,w*.46-x)*.22,'#112338');
+        box(x,y,2,2,'#7ab4ba');
+      }
+    }
     for(let i=0;i<11;i++)pine(w-rand()*w*.14,h,rand()*h*.22+h*.14,0,false);
     for(let i=0;i<13;i++)pine(rand()*w*.24,h,rand()*h*.31+h*.2,0,false);
   }
@@ -245,8 +254,9 @@ const Art = (canvas=>{
     }
     if(intro){
       c.drawImage(cache,0,0);
-      const fx=Math.floor(w*.65),fy=Math.floor(h*.88)-7;
-      hero(fx,fy,1,0,2,t);
+      const mobile=ratio<1.12;
+      const fx=Math.floor(w*(mobile?.34:.65)),fy=mobile?Math.round(h*.61):Math.floor(h*.88)-7;
+      hero(fx,fy,1,0,2,reduced?0:t);
       glow(fx-15,fy-20,27,'#ffc54e50');
     }else{
       const p=g.p;

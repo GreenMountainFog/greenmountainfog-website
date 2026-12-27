@@ -53,7 +53,7 @@ kbd{border:1px solid #465b72;border-bottom-width:2px;padding:3px 6px;background:
 #stick{width:106px;height:106px;margin-right:auto;background:#0c1b2d}
 #stick i{width:54px;height:54px;background:#346181;box-shadow:inset 0 3px #578aa8,0 5px 8px #041729}
 #pad #dash.cool{opacity:.6}
-@media(max-width:880px){.keys+#record,.keys~#record{display:none}footer{justify-content:center}}
+@media(max-width:880px){#record{display:none}footer{justify-content:center}}
 @media(pointer:coarse),(max-width:740px){
   :root{--pad:132px}
   .touch{display:inline}.keys,#record{display:none}
@@ -71,7 +71,7 @@ kbd{border:1px solid #465b72;border-bottom-width:2px;padding:3px 6px;background:
   #frame{height:min(155vw,calc(100svh - 105px - env(safe-area-inset-top)))}
   body.playing #frame{height:clamp(310px,calc(100svh - 96px - var(--pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),145vw)}
   #title{padding:8% 6%;justify-content:start;background:linear-gradient(112deg,#05132a95,transparent 68%),linear-gradient(0deg,#051328ed,transparent 55%)}
-  #title p{margin-top:auto;font-size:15px;width:87%;max-width:24em}
+  #title p{margin-top:auto;font-size:15px;width:100%;max-width:24em}
   #title button.gold{margin-top:16px}
   h1{font-size:clamp(50px,18vw,94px);margin-top:14px}
   .over{font-size:11px}
@@ -91,4 +91,30 @@ kbd{border:1px solid #465b72;border-bottom-width:2px;padding:3px 6px;background:
   #title p{font-size:4svh}
   #title .gold{font-size:15px;margin-top:3svh}
   #overlay{z-index:5}
+}
+
+.start-row{display:flex;align-items:baseline;gap:5px}
+.start-row #fresh{font-size:14px;padding-inline:7px}
+@media(max-width:380px) and (orientation:portrait){
+  #title p{font-size:13px}
+  #title button.gold{margin-top:12px;padding:12px 14px;gap:8px}
+  #title .over{font-size:10px}
+}
+@media(max-height:660px){
+  #overlay{padding:6px}
+  .card{padding:12px}
+  .card h2{font-size:24px;margin:3px 0 6px}
+  #options{margin-top:10px;gap:6px}
+  #options .skill{padding:6px 10px}
+  .skill b{font-size:15px}
+  .skill span{font-size:13px}
+  #details{font-size:13px}
+}
+@media(max-height:525px) and (orientation:landscape){
+  body.modal #pad{visibility:hidden}
+  #pad{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+  #hud{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
+  #title{padding-left:max(6%,env(safe-area-inset-left))}
+  #title .over{font-size:11px}
+  #title .start-row #fresh{font-size:13px}
 }
