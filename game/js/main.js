@@ -557,6 +557,12 @@ function makeMap() {
   for(let y=11;y<=15;y++)m[y][22]=1;
   m[10][22]=21; m[22][8]=20;
   m[14][16]=1;
+  // A grass verge prevents clipping scenery on narrow approaches.
+  for(let y=9;y<=21;y++)for(const x of [7,9,21,23]){
+    if(x>9&&(y<11||y>15))continue;
+    if([2,3].includes(m[y][x]))m[y][x]=0;
+  }
+  for(let x=8;x<=27;x++)for(const y of [14,16])if([2,3].includes(m[y][x]))m[y][x]=0;
   return m;
 }
 
@@ -689,6 +695,7 @@ class BootScene extends Phaser.Scene {
     sky.lineStyle(1,0xfcd18a).strokeRoundedRect(126,194,132,30,5);
     label(209,checkpoint?'▶  CONTINUE':'▶  BEGIN',15,'#ffdd96');
     label(245,checkpoint?(STATE.phase==='end'?'Journey complete':STATE.phase==='woods'?'Dark Woods':checkpoint.house?'Village cabin':'Evergreen Village')+'  ·  '+STATE.itemCount+'/3 relics':'Tap the screen or press Enter',10,'#bee0da');
+    freeze(this,sky,'sky').setDepth(-1);
     const go=()=>{
       window.touchActionJust=false;
       if(STATE.phase==='woods')this.scene.start('Woods');
@@ -703,6 +710,130 @@ class BootScene extends Phaser.Scene {
   }
 }
 
+// Paint static scenery once. Only actors, lights and water move each frame.
+function landscape(scene,key,w,h,paint){
+  if(!scene.textures.exists(key)){
+    const layer=scene.textures.createCanvas(key,w,h);
+    const ctx=layer.context;
+    ctx.imageSmoothingEnabled=false;
+    const rect=(x,y,a,b,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),a,b)};
+    const tile=(name,x,y)=>ctx.drawImage(scene.textures.get(name).getSourceImage(),x,y);
+    paint(ctx,rect,tile);
+    layer.refresh();
+  }
+  scene.add.image(0,0,key).setOrigin(0);
+}
+function freeze(scene,g,key,w=384,h=256){
+  if(!scene.textures.exists(key))g.generateTexture(key,w,h);
+  const image=scene.add.image(0,0,key).setOrigin(0).setDepth(g.depth);
+  g.destroy();
+  return image;
+}
+function pine(rect,x,y,night,variant){
+  const c=night?['#081b31','#10354a','#15505c','#288081','#76b7a6']:variant===0?
+    ['#1c3540','#934335','#ca5b35','#f69743','#ffdf73']:
+    ['#163e39','#195344','#257452','#4c9854','#9fc864'];
+  rect(x-2,y-6,5,7,'#422e36');rect(x-1,y-5,1,6,'#ae6740');
+  for(let j=0;j<3;j++){
+    const top=y-13-j*5, r=10-2*j;
+    for(let k=0;k<=10;k++){
+      const a=Math.floor(k*r/10);
+      rect(x-a,top+k,2*a+1,1,c[0]);
+      if(a>0)rect(x-a+1,top+k,2*a-1,1,c[k===10?1:2]);
+      if(a>1)rect(x-a+1,top+k,a,1,c[3]);
+      if(a>2&&k%3)rect(x-a,top+k,2,1,c[4]);
+    }
+    rect(x+2,top+7,2,2,c[1]);rect(x-3,top+10,2,2,c[1]);
+  }
+}
+function village(scene){
+  landscape(scene,'village-art',480,480,(ctx,rect,tile)=>{
+    const random=new Phaser.Math.RandomDataGenerator(['trail'+seed]);
+    const trees=[];
+    for(let y=0;y<30;y++)for(let x=0;x<30;x++){
+      const t=scene.mapData[y][x],u=x*16,v=y*16;
+      const tex={1:'path',4:'water',10:'houseRoof',11:'houseWall',12:'door',13:'window',30:'path'}[t];
+      tile(tex||'grass'+random.between(0,1),u,v);
+      if(t===1||t===30){
+        rect(u,v,16,16,'#d6ad72');
+        for(let i=0;i<9;i++)rect(u+random.between(0,13),v+random.between(0,15),random.between(1,3),1,i%2?'#efc783':'#bf925e');
+        for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
+          if([1,30,12].includes(scene.mapData[y+dy]?.[x+dx]))continue;
+          for(let k=0;k<16;k++){
+            const a=random.between(0,3);
+            rect(u+(dx===1?16-a:dx===-1?0:k),v+(dy===1?16-a:dy===-1?0:k),dx?a:1,dy?a:1,k%3?'#86a657':'#b8ba63');
+          }
+        }
+      }
+      if(t===2||t===20)trees.push([u+8,v+15,t===20?0:random.between(0,6)]);
+      if(t===3||t===21){
+        const rows=['    aaaaa  ','  abbbccca ',' abbbccccda','abcccccddda','accccddddda','addddddddaa',' aaaaaaaaa '];
+        rows.forEach((r,j)=>[...r].forEach((p,i)=>{if(p!==' ')rect(u+i+2,v+j+6,1,1,({a:'#34414c',b:'#e0dfbf',c:'#929d94',d:'#5b6771'})[p])}));
+      }
+    }
+    // Bake wildflowers, eaves, windows and their shadows into the ground pass.
+    for(let y=1;y<29;y++)for(let x=1;x<29;x++){
+      const t=scene.mapData[y][x],u=16*x,v=16*y;
+      if(t===0 && random.frac()<.19)for(let i=0;i<3;i++){
+        const a=u+random.between(2,13),b=v+random.between(2,12);
+        rect(a,b,1,4,'#376147');rect(a-1,b,3,2,i===1?'#ff9b68':'#fff1aa');rect(a,b,1,1,'#e69a40');
+      }
+      if(t===10){
+        rect(u,v+14,16,3,'#4f263a');rect(u,v,16,2,'#ffbc73');
+        for(let n=0;n<4;n++)rect(u+4*n,v+3,1,10,'#68223866');
+      }
+      if(t===13){
+        const lamp=ctx.createRadialGradient(u+8,v+8,1,u+8,v+8,12);
+        lamp.addColorStop(0,'#ffb650ad');lamp.addColorStop(1,'#ffaf3800');
+        rect(u-4,v-4,24,24,lamp);
+        for(const a of [4,9])rect(u+a,v+4,3,7,'#ffdf8b');
+        rect(u+2,v+12,12,2,'#532834');
+      }
+      if([3,11,13,21].includes(t))rect(u+2,v+14,16,4,'#13293945');
+    }
+    for(const [x,y,v] of trees){
+      rect(x-6,y-2,16,3,'#193a4255');pine(rect,x,y,false,v);
+    }
+  });
+}
+function grove(scene,rng){
+  landscape(scene,'woods-art',384,256,(ctx,rect)=>{
+    const shade=ctx.createRadialGradient(186,126,20,186,126,193);
+    shade.addColorStop(0,'#31605d');shade.addColorStop(1,'#102a40');
+    rect(0,0,384,256,shade);
+    for(let i=0;i<2400;i++){
+      const x=rng.between(0,384),y=rng.between(0,256);
+      rect(x,y,2,1,i%2?'#47797466':'#12283766');
+      if(i%13===0)rect(x+1,y-2,1,2,'#72aaa255');
+    }
+    for(let y=0;y<256;y++){
+      const x=174+Math.round(Math.sin(y*.06)*6);
+      rect(x-3,y,40,1,'#162336');rect(x,y,34,1,'#19506b');
+      rect(x+4,y,25,1,'#123854');rect(x+1,y,1,1,'#428e94');
+      if(y%4===0)rect(x+rng.between(0,23),y,7,1,'#41809b');
+    }
+    for(let i=0;i<13;i++){
+      const x=160+i*5;
+      rect(x,104,5,40,'#361f2c');rect(x,104,4,39,i%2?'#925347':'#b87755');
+      rect(x,105,1,37,'#d3925b');
+      for(const y of [107,139])rect(x+2,y,1,1,'#422937');
+    }
+    for(const y of [104,141]){
+      rect(157,y,72,2,'#653f36');
+      for(const x of [157,222]){rect(x,y-4,5,9,'#482736');rect(x,y-4,5,2,'#f0b06a')}
+    }
+    for(let y=0;y<285;y+=14)for(let x=4;x<395;x+=15){
+      if(x<27||x>355||y<42||y>226)pine(rect,x+rng.between(-3,3),y,true,1);
+    }
+    for(const [x,y] of [[50,46],[122,53],[125,66],[75,188],[94,191],[243,63],[300,60],[310,69],[250,185],[269,193],[323,109]])pine(rect,x,y,true,1);
+  });
+  for(let i=0;i<9;i++){
+    const y=i<4?40+i*14:152+(i-4)*14;
+    const ripple=scene.add.rectangle(186+(i%3)*5,y,9,1,0x98e7ef,.8);
+    scene.tweens.add({targets:ripple,y:y+10,alpha:0,duration:930+i*94,repeat:-1});
+  }
+}
+
 // ===== OVERWORLD SCENE =====
 class OverworldScene extends Phaser.Scene {
   constructor() { super('OverworldScene'); }
@@ -710,45 +841,18 @@ class OverworldScene extends Phaser.Scene {
     this.mapData = makeMap();
     this.colliders = [];
 
-    // Render tile layers
-    for (let y = 0; y < MAP_H; y++) {
-      for (let x = 0; x < MAP_W; x++) {
-        const t = this.mapData[y][x];
-        const px = x*TILE, py = y*TILE;
-        let tex = 'grass'+((x+y)%2);
-        if (t===1) tex='path'; else if (t===2) tex='tree'; else if (t===3) tex='rock';
-        else if (t===4) tex='water'; else if (t===10) tex='houseRoof';
-        else if (t===11) tex='houseWall'; else if (t===12) tex='door';
-        else if (t===13) tex='window'; else if (t===20) tex='treeSpecial';
-        else if (t===21) tex='rockSpecial';
-        if (t === 30) tex = 'path'; // professor stands on path
-        this.add.image(px+TILE/2, py+TILE/2, tex);
-
-        if ([2,3,4,10,11,13,20,21].includes(t)) {
-          const b = this.physics.add.staticImage(px+TILE/2, py+TILE/2, tex).setVisible(false);
-          b.body.setSize(TILE, TILE);
-          b.tileType = t; b.tileX = x; b.tileY = y;
-          this.colliders.push(b);
-        }
-      }
-    }
-
-    const detail=this.add.graphics().setDepth(1);
-    const flora=new Phaser.Math.RandomDataGenerator(['flowers'+seed]);
-    for(let y=1;y<29;y++)for(let x=1;x<29;x++){
-      const tile=this.mapData[y][x],u=x*TILE,v=y*TILE;
-      if([2,3,20,21,11,13].includes(tile))
-        detail.fillStyle(0x133a43,.25).fillEllipse(u+10,v+15,16,5);
-      if(tile===0 && flora.frac()<.16){
-        for(let i=0;i<3;i++){
-          const a=u+flora.between(2,13),b=v+flora.between(1,11);
-          detail.fillStyle(0x356952).fillRect(a,b+1,1,3);
-          detail.fillStyle(i===1?0xffae80:0xffedaa).fillRect(a-1,b,3,2);
-        }
-      }
-      if(tile===13){
-        detail.fillStyle(0xffca65,.19).fillCircle(u+8,v+8,10);
-        detail.fillStyle(0xffe59c,.8).fillRect(u+5,v+5,2,5).fillRect(u+9,v+5,2,5);
+    village(this);
+    // Merge adjacent solid tiles, preserving the exact walkable grid.
+    const solid=new Set([2,3,4,10,11,13,20,21]);
+    for(let y=0;y<MAP_H;y++){
+      for(let x=0;x<MAP_W;){
+        if(!solid.has(this.mapData[y][x])){x++;continue}
+        const start=x;
+        while(x<MAP_W && solid.has(this.mapData[y][x]))x++;
+        const block=this.add.zone((start+x)*8,y*16+8,(x-start)*16,16);
+        this.physics.add.existing(block,true);
+        this.children.remove(block);
+        this.colliders.push(block);
       }
     }
     fireflies(this,480,480,32);
@@ -1106,12 +1210,16 @@ class UIScene extends Phaser.Scene {
       stroke:'#000000', strokeThickness:2
     }).setScrollFactor(0).setDepth(90);
 
+    this.lastHud=-1;
     this.goal=this.add.text(GAME_W-6,4,'',{fontFamily:'monospace',fontSize:'10px',backgroundColor:'#102539',padding:{x:4,y:3},color:'#ffedb4'}).setOrigin(1,0);
     this.messageQueue=[]; this.currentMessage='';
     this.displayedChars=0; this.charTimer=0; this.messageComplete=false;
   }
 
   update(time,delta) {
+    const hud=STATE.itemCount+10*STATE.questStarted+20*STATE.inHouse+40*STATE.currentHouse;
+    if(hud!==this.lastHud){
+    this.lastHud=hud;
     this.goal.setText(STATE.inHouse && (STATE.currentHouse!==1 || STATE.items.sword)?'Exit · walk down':STATE.questStarted?'East road → Woods':STATE.itemCount===3?'Speak to Elm':!STATE.items.sword?(STATE.inHouse && STATE.currentHouse===1?'Find the chest':'Sword · NW cabin'):!STATE.items.shield?'Shield · NE rock':'Map · SW tree');
     const inv=[];
     if(STATE.items.sword) inv.push('⚔ Sword');
@@ -1119,6 +1227,7 @@ class UIScene extends Phaser.Scene {
     if(STATE.items.map) inv.push('🗺 Map');
     this.invText.setVisible(inv.length>0).setText(inv.length>0?inv.join('  '):'');
 
+    }
     if(STATE.showingMessage&&!this.messageComplete){
       this.charTimer+=delta;
       if(this.charTimer>25){
@@ -1192,12 +1301,23 @@ function animateWalk(scene,vx,vy){
   if(vx||vy)scene.walkTimer+=Math.min(dist,5);
   else scene.walkTimer=0;
   const frame=Math.floor(scene.walkTimer/6)%4;
-  p.setTexture('player_'+scene.facing+(frame?'_'+frame:''));
+  const pose='player_'+scene.facing+(frame?'_'+frame:'');
+  if(p.texture.key!==pose)p.setTexture(pose);
+  if(dist>.1 && dist<6 && frame!==scene.lastFrame && frame%2){
+    const dust=scene.add.rectangle(p.x-3,p.y+10,3,2,STATE.phase==='woods'?0x85ddd1:0xffdb97,.6).setDepth(5);
+    scene.tweens.add({targets:dust,alpha:0,x:dust.x-4,y:dust.y-4,duration:210,onComplete:()=>dust.destroy()});
+  }
+  scene.lastFrame=frame;
   if(vx&&vy)p.body.velocity.normalize().scale(SPEED);
 }
 function fireflies(scene,w,h,n){
+  if(!scene.textures.exists('mote')){
+    const t=scene.textures.createCanvas('mote',6,6);
+    t.context.fillStyle='#ffda5238';t.context.fillRect(1,1,4,4);
+    t.context.fillStyle='#fff1a0';t.context.fillRect(2,2,2,2);t.refresh();
+  }
   for(let i=0;i<n;i++){
-    const dot=scene.add.rectangle(Math.random()*w,Math.random()*h,2,2,0xffe88b).setDepth(7);
+    const dot=scene.add.image(Math.random()*w,Math.random()*h,'mote').setDepth(7);
     scene.tweens.add({targets:dot,x:'+=8',y:'-=13',alpha:0,duration:1200+Math.random()*1900,repeat:-1,yoyo:true});
   }
 }
@@ -1212,36 +1332,32 @@ class Woods extends Phaser.Scene{
     this.cameras.main.setBackgroundColor('#142838');
     const rng=new Phaser.Math.RandomDataGenerator(['darkwoods']);
     const ground=this.add.graphics();
-    // A trail around a brook, with three signposts to relight.
-    for(let y=0;y<16;y++)for(let x=0;x<24;x++){
-      const edge=x<2||x>21||y<2||y>13;
-      this.add.image(x*16+8,y*16+8,edge?'tree':'grass1').setTint(edge?0x50749d:0x557c97);
-    }
+    grove(this,rng);
     ground.setDepth(1);
-    for(let y=32;y<224;y++){
-      const x=174+Math.round(Math.sin(y*.06)*6);
-      ground.fillStyle(0x173650).fillRect(x,y,34,1);
-      if(y%4===0)ground.fillStyle(0x528297).fillRect(x+rng.between(0,21),y,8,1);
-    }
-    for(let i=0;i<13;i++)ground.fillStyle(i%2?0x995b44:0xb27549).fillRect(160+i*5,104,4,40);
-    for(let i=0;i<48;i++){
-      const x=rng.between(34,348),y=rng.between(36,222);
-      if(Math.abs(x-192)>44)ground.fillStyle(0x6fa184,.6).fillRect(x,y,3,2);
-    }
-    for(const [x,y] of [[50,46],[122,53],[125,66],[75,188],[94,191],[243,63],[300,60],[310,69],[250,185],[269,193],[323,109]]){
-      this.add.image(x,y,'tree').setScale(1.5).setTint(0x5897ac).setDepth(2);
+    for(const [name,color] of [['coldLight','110,220,255'],['fireLight','255,179,44']]){
+      if(this.textures.exists(name))continue;
+      const tex=this.textures.createCanvas(name,56,56),c=tex.context;
+      const light=c.createRadialGradient(28,28,1,28,28,28);
+      light.addColorStop(0,'rgba('+color+',.98)');
+      light.addColorStop(.4,'rgba('+color+',.42)');
+      light.addColorStop(1,'rgba('+color+',0)');
+      c.fillStyle=light;c.fillRect(0,0,56,56);tex.refresh();
     }
     this.lamps=[[84,68],[138,182],[270,94]].map(([x,y],i)=>{
       ground.fillStyle(0x192335).fillRect(x-2,y-6,5,16).fillRect(x-6,y-10,13,12);
-      const glow=this.add.circle(x,y-5,18,0xffbf63,.24).setDepth(2);
+      ground.fillStyle(0xaa673d).fillRect(x-1,y,2,9).fillTriangle(x-8,y-9,x,y-15,x+8,y-9);
+      ground.fillStyle(0xffca74).fillRect(x-5,y,10,1).fillRect(x-1,y-15,2,2);
+      const glow=this.add.image(x,y-5,'coldLight').setDepth(2);
       const lamp=this.add.rectangle(x,y-4,7,8,0xfdd575).setDepth(3);
-      this.tweens.add({targets:glow,alpha:.08,yoyo:true,duration:820,repeat:-1});
+      this.tweens.add({targets:glow,alpha:.55,yoyo:true,duration:820,repeat:-1});
       return {x,y,glow,lamp};
     });
     this.add.image(331,166,'enemy_goblin').setScale(.68).setDepth(3);
     this.player=this.physics.add.sprite(48,128,'player_right').setDepth(9);
     this.walkTimer=0;this.facing='right';this.shadow=null;this.lastX=this.lastY=null;
     this.cursors=this.input.keyboard.createCursorKeys();
+    this.lastHint=null;
+    this.enterKey=this.input.keyboard.addKey('ENTER');
     this.hint=caption(this,192,15,'');
     caption(this,192,242,'Dark Woods  ·  Cross at the wooden bridge',10);
     fireflies(this,384,256,30);
@@ -1251,7 +1367,7 @@ class Woods extends Phaser.Scene{
   }
   refreshLamps(){
     this.lamps.forEach(({glow,lamp},i)=>{
-      glow.setVisible(!!(STATE.lights&(1<<i)));
+      glow.setTexture(STATE.lights&(1<<i)?'fireLight':'coldLight');
       lamp.setFillStyle(STATE.lights&(1<<i)?0xffce62:0x9ddfff);
     });
   }
@@ -1270,9 +1386,13 @@ class Woods extends Phaser.Scene{
     const i=this.lamps.findIndex((l,k)=>!(STATE.lights&(1<<k))&&Math.hypot(l.x-p.x,l.y-p.y)<28);
     const count=this.lamps.filter((_,k)=>STATE.lights&(1<<k)).length;
     const near=Math.hypot(p.x-334,p.y-166)<38;
+    const hintState=(i+1)*10+count+(near?100:0);
+    if(this.lastHint!==hintState){
+    this.lastHint=hintState;
     const key=actionButton.offsetWidth?'A':'Space';
     this.hint.setText(i>=0?key+' · Light lantern':count<3?'Light the blue lanterns  '+count+'/3':near?key+' · Challenge the goblin':'Approach the goblin in the southeast');
-    const act=window.touchActionJust||Phaser.Input.Keyboard.JustDown(this.cursors.space)||Phaser.Input.Keyboard.JustDown(this.input.keyboard.addKey('ENTER'));
+    }
+    const act=window.touchActionJust||Phaser.Input.Keyboard.JustDown(this.cursors.space)||Phaser.Input.Keyboard.JustDown(this.enterKey);
     window.touchActionJust=false;
     if(act&&i>=0){
       STATE.lights|=1<<i;this.refreshLamps();saveProgress();
@@ -1299,6 +1419,7 @@ class Homecoming extends Phaser.Scene{
     }
     g.fillStyle(0x2c594e).fillRect(0,142,384,52);
     for(let x=0;x<384;x+=16)if(x<132||x>242)this.add.image(x,139,'tree').setScale(2);
+    freeze(this,g,'dawn').setDepth(-1);
     for(const x of [58,326]){
       this.add.image(x,122,'houseRoof').setScale(3,2);
       this.add.image(x,151,'window').setScale(3,2);
@@ -1352,12 +1473,13 @@ class CombatScene extends Phaser.Scene {
       bg.fillStyle(0xf0ac72).fillRect(a,y,40,1);
     }
     for(const x of [93,292])bg.fillStyle(0x381f3c,.65).fillEllipse(x,174,86,13);
+
     for(let i=0;i<16;i++){
       const leaf=this.add.rectangle(rng.between(0,384),rng.between(45,144),4,2,0xffb254);
       this.tweens.add({targets:leaf,x:'-=65',y:'+=34',alpha:0,duration:rng.between(1000,3000),repeat:-1});
     }
     // === Life bars at top (DBZ style) ===
-    const barUI = this.add.graphics();
+    const barUI = bg;
     // Player bar (left)
     barUI.fillStyle(0x000000,0.7);
     barUI.fillRect(4,4,170,28);
@@ -1390,15 +1512,18 @@ class CombatScene extends Phaser.Scene {
     this.add.text(GAME_W-40,14,'HP',{fontFamily:'Courier New',fontSize:'7px',color:'#e04040'});
     this.enemyBar = this.add.graphics();
 
-    this.updateBars();
-
-    // Enemy sprite (large, centered-left)
+    // Goblin on the right, aligned with its health bar
     this.enemySprite = this.add.image(292, 111, 'enemy_goblin').setScale(2).setFlipX(false);
     this.enemySprite.setDepth(5);
 
-    // Player combat sprite (right side, facing left)
+    // Player combat sprite (left side, facing right)
     this.playerSprite = this.add.image(93, 111, 'player_combat').setScale(2).setFlipX(true);
     this.playerSprite.setDepth(5);
+    this.warning=caption(this,192,49,'CHARGING · DEFEND',11).setVisible(false);
+    this.tweens.add({targets:this.warning,alpha:.65,duration:360,yoyo:true,repeat:-1});
+    this.hpValue=caption(this,156,18,'50',10);
+    this.foeValue=caption(this,365,18,'62',10);
+    this.updateBars();
     for(const [sprite,period] of [[this.playerSprite,480],[this.enemySprite,620]]){
       this.tweens.add({targets:sprite,y:108,duration:period,yoyo:true,repeat:-1,ease:'Sine.inOut'});
     }
@@ -1412,7 +1537,7 @@ class CombatScene extends Phaser.Scene {
     };
 
     // === Action menu (SNES style bordered box) ===
-    const menuG = this.add.graphics();
+    const menuG = bg;
     menuG.fillStyle(C.textBg, 0.92);
     menuG.fillRect(6, 190, 90, 58);
     menuG.lineStyle(2, C.uiBorderLt, 1);
@@ -1422,14 +1547,14 @@ class CombatScene extends Phaser.Scene {
 
     this.menuTexts=[];
     this.actions.forEach((a,i)=>{
-      this.menuTexts.push(this.add.text(26, 198+i*16, a, {
+      this.menuTexts.push(this.add.text(26, 198+i*16, i===2?'Potion 2':a, {
         fontFamily:'Courier New',fontSize:'12px',color:'#e8e8f0'
       }));
     });
-    this.cursor = this.add.text(14, 198, '▶', {fontFamily:'Courier New',fontSize:'10px',color:'#f0c840'});
+    this.cursor = this.add.triangle(18,198,0,0,7,5,0,10,0xffcf71).setOrigin(.5,0);
 
     // === Battle log box ===
-    const logG = this.add.graphics();
+    const logG = bg;
     logG.fillStyle(C.textBg, 0.92);
     logG.fillRect(100, 190, GAME_W-106, 58);
     logG.lineStyle(2, C.uiBorderLt, 1);
@@ -1437,6 +1562,13 @@ class CombatScene extends Phaser.Scene {
     logG.lineStyle(1, C.uiBorder, 0.4);
     logG.strokeRect(103, 193, GAME_W-112, 52);
 
+    // Keep the panel frames in the arena texture alongside the terrain.
+    for(const x of [6,100]){
+      const w=x===6?90:278;
+      bg.fillStyle(0xffd479).fillRect(x,190,10,2).fillRect(x+w-10,246,10,2);
+      bg.fillStyle(0x7899c6).fillRect(x+6,194,w-12,1);
+    }
+    freeze(this,bg,'ridge').setDepth(-1);
     this.logText = this.add.text(110, 200, 'Defend against charged blows to counter!', {
       fontFamily:'Courier New',fontSize:'12px',color:'#e8e8f0',
       wordWrap:{width:GAME_W-130}
@@ -1455,7 +1587,9 @@ class CombatScene extends Phaser.Scene {
   }
 
   updateBars() {
-    // Player HP
+    this.hpValue?.setText(String(STATE.playerHP));
+    this.foeValue?.setText(String(this.enemyHP));
+    this.warning?.setVisible(this.round%3===1 && this.enemyHP>0);
     this.hpBar.clear();
     const hpPct = STATE.playerHP/STATE.playerMaxHP;
     const hpCol = hpPct>0.5 ? C.hpGreen : hpPct>0.25 ? 0xe0a030 : C.hpRed;
@@ -1512,6 +1646,10 @@ class CombatScene extends Phaser.Scene {
       this.time.delayedCall(90,()=>this.impact(245,116,0xffee92));
     } else if(a==='Defend'){
       this.defending=true;
+      const ward=this.add.graphics().setDepth(7);
+      ward.lineStyle(3,0x96faff).strokeEllipse(146,119,31,92);
+      ward.fillStyle(0x56dffc,.35).fillEllipse(146,119,28,89);
+      this.tweens.add({targets:ward,alpha:0,delay:1320,duration:340,onComplete:()=>ward.destroy()});
       this.logText.setText('Hero braces for impact!');
       this.tweens.add({targets:this.playerSprite, scaleX:2.1, scaleY:1.9, duration:200, yoyo:true});
     } else {
@@ -1536,17 +1674,18 @@ class CombatScene extends Phaser.Scene {
     let dmg=charged?27:8;
     if(STATE.items.shield) dmg=Math.max(1,dmg-3);
     if(this.defending) dmg=Math.max(1,Math.floor(dmg/2));
+    if(this.defending && charged)dmg=0;
     STATE.playerHP=Math.max(0,STATE.playerHP-dmg);
     if(this.defending && charged){
-      dmg=0;this.enemyHP=Math.max(0,this.enemyHP-20);
+      this.enemyHP=Math.max(0,this.enemyHP-20);
       this.logText.setText('Shield counter! 20 damage.');
     }else this.logText.setText('Hit for '+dmg+'. '+(this.round%3===1?'Charging! Defend now.':'Your turn.'));
     if(this.enemyHP===0){this.updateBars();this.victory();return;}
     // Enemy attack animation
     this.tweens.add({targets:this.enemySprite, x:this.enemySprite.x-60, duration:120, yoyo:true});
-    this.tweens.add({targets:this.playerSprite, alpha:0.3, duration:60, yoyo:true, repeat:3, delay:120});
+    if(dmg)this.tweens.add({targets:this.playerSprite, alpha:0.3, duration:60, yoyo:true, repeat:3, delay:120});
     this.impact(145,115,dmg?0xff754a:0x84edff);
-    this.cameras.main.shake(120, 0.007);
+    if(dmg)this.cameras.main.shake(120, 0.007);
     this.updateBars();
     if(STATE.playerHP<=0){this.time.delayedCall(800,()=>this.defeat());return;}
     this.turnState='player'; this.actionCooldown=400;
@@ -1572,6 +1711,7 @@ class CombatScene extends Phaser.Scene {
 // ===== PHASER CONFIG =====
 const config = {
   type: Phaser.AUTO,
+  fps: {target:60},
   width: GAME_W,
   height: GAME_H,
   parent: 'game-container',
@@ -1592,3 +1732,21 @@ const config = {
 const game = new Phaser.Game(config);
 new ResizeObserver(()=>game.scale?.canvas && game.scale.refresh()).observe(document.getElementById('game-container'));
 
+
+// Optional real frame counter, sampled after the renderer has finished.
+if(new URLSearchParams(location.search).has('fps')){
+  const meter=document.createElement('output');
+  meter.id='fps';
+  meter.style.cssText='position:fixed;bottom:env(safe-area-inset-bottom);left:50%;transform:translateX(-50%);background:#071627;color:#9fe7ce;padding:4px 8px;pointer-events:none;font-size:12px';
+  document.body.append(meter);
+  let frames=0,since=performance.now();
+  document.addEventListener('visibilitychange',()=>{frames=0;since=performance.now()});
+  game.events.on('postrender',()=>{
+    frames++;
+    const now=performance.now();
+    if(now-since>=1000){
+      meter.textContent=Math.round(1000*frames/(now-since))+' FPS';
+      frames=0;since=now;
+    }
+  });
+}
