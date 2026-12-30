@@ -278,121 +278,41 @@ function genTextures(scene) {
 
   // ===== CHARACTER SPRITES (16x24 - SNES quality) =====
   // -- Player: Elf hero with tunic, hat, boots --
-  const drawPlayer = (g, dir, walk) => {
-    const W = CHAR_W, H = CHAR_H;
-    // Shadow on ground
-    fr(g, 3, H-2, 10, 2, 0x000000, 0.2);
-
-    if (dir === 'down') {
-      // Hat
-      fr(g, 4, 0, 8, 3, C.hat1); fr(g, 3, 2, 10, 3, C.hat1);
-      fr(g, 5, 0, 6, 2, C.hatLt); fr(g, 4, 3, 2, 1, C.hat2); // brim shadow
-      // Face
-      fr(g, 4, 5, 8, 5, C.skin1);
-      fr(g, 5, 5, 6, 4, C.skinLt); // face highlight
-      // Eyes (expressive - larger)
-      fr(g, 5, 6, 2, 2, C.black); fr(g, 6, 6, 1, 1, 0x2050a0); // left eye
-      fr(g, 9, 6, 2, 2, C.black); fr(g, 10, 6, 1, 1, 0x2050a0); // right eye
-      fr(g, 6, 7, 1, 1, C.white); fr(g, 10, 7, 1, 1, C.white); // eye shine
-      // Mouth
-      fr(g, 7, 9, 2, 1, 0xe09868);
-      // Ears
-      fr(g, 3, 6, 1, 2, C.skin2); fr(g, 12, 6, 1, 2, C.skin2);
-      // Hair peeking
-      fr(g, 3, 4, 2, 2, C.hair1); fr(g, 11, 4, 2, 2, C.hair1);
-      // Tunic body
-      fr(g, 3, 10, 10, 7, C.tunic1);
-      fr(g, 4, 10, 8, 6, C.tunicLt); // highlight
-      fr(g, 3, 10, 1, 7, C.tunicDk); // left shadow
-      fr(g, 12, 10, 1, 7, C.tunicDk); // right shadow
-      // Belt
-      fr(g, 3, 14, 10, 1, C.belt);
-      fr(g, 7, 13, 2, 2, C.gold); // buckle
-      // Arms
-      fr(g, 1, 11, 2, 5, C.tunic1); fr(g, 13, 11, 2, 5, C.tunic1);
-      fr(g, 1, 16, 2, 1, C.skin1); fr(g, 13, 16, 2, 1, C.skin1); // hands
-      // Boots
-      if (walk) {
-        fr(g, 3, 17, 4, 4, C.boot1); fr(g, 4, 17, 2, 3, C.boot2);
-        fr(g, 9, 17, 4, 5, C.boot1); fr(g, 10, 17, 2, 4, C.boot2);
-        fr(g, 9, 21, 4, 1, C.boot2);
-      } else {
-        fr(g, 4, 17, 4, 5, C.boot1); fr(g, 5, 17, 2, 4, C.boot2);
-        fr(g, 8, 17, 4, 5, C.boot1); fr(g, 9, 17, 2, 4, C.boot2);
-        fr(g, 4, 21, 4, 1, C.boot2); fr(g, 8, 21, 4, 1, C.boot2);
-      }
-    } else if (dir === 'up') {
-      // Hat (from behind)
-      fr(g, 4, 0, 8, 3, C.hat1); fr(g, 3, 2, 10, 5, C.hat1);
-      fr(g, 5, 0, 6, 2, C.hatLt);
-      fr(g, 4, 6, 8, 2, C.hat2); // back of hat
-      // Hair visible at sides
-      fr(g, 3, 5, 2, 3, C.hair1); fr(g, 11, 5, 2, 3, C.hair1);
-      fr(g, 5, 7, 6, 2, C.hair1); // nape
-      // Tunic back
-      fr(g, 3, 9, 10, 8, C.tunic1);
-      fr(g, 4, 9, 8, 7, C.tunic2);
-      fr(g, 3, 14, 10, 1, C.belt);
-      // Arms
-      fr(g, 1, 10, 2, 5, C.tunic1); fr(g, 13, 10, 2, 5, C.tunic1);
-      // Boots
-      if (walk) {
-        fr(g, 3, 17, 4, 5, C.boot1); fr(g, 9, 17, 4, 4, C.boot1);
-      } else {
-        fr(g, 4, 17, 4, 5, C.boot1); fr(g, 8, 17, 4, 5, C.boot1);
-      }
-    } else if (dir === 'left') {
-      // Hat side view
-      fr(g, 3, 0, 8, 3, C.hat1); fr(g, 2, 2, 9, 4, C.hat1);
-      fr(g, 4, 0, 5, 2, C.hatLt);
-      // Face side
-      fr(g, 4, 5, 6, 5, C.skin1); fr(g, 5, 5, 4, 4, C.skinLt);
-      // Eye
-      fr(g, 4, 6, 2, 2, C.black); fr(g, 4, 7, 1, 1, C.white);
-      fr(g, 5, 6, 1, 1, 0x2050a0);
-      // Ear (pointed elf ear!)
-      fr(g, 10, 5, 2, 1, C.skin2); fr(g, 11, 6, 1, 2, C.skin2);
-      // Hair
-      fr(g, 8, 5, 3, 4, C.hair1); fr(g, 10, 4, 2, 2, C.hair2);
-      // Tunic
-      fr(g, 3, 10, 9, 7, C.tunic1); fr(g, 4, 10, 7, 6, C.tunicLt);
-      fr(g, 3, 14, 9, 1, C.belt); fr(g, 6, 13, 2, 2, C.gold);
-      // Arm
-      fr(g, 2, 11, 2, 5, C.tunic1); fr(g, 2, 16, 2, 1, C.skin1);
-      // Boots
-      if (walk) {
-        fr(g, 3, 17, 4, 5, C.boot1); fr(g, 7, 17, 3, 4, C.boot1);
-      } else {
-        fr(g, 4, 17, 4, 5, C.boot1); fr(g, 7, 17, 3, 5, C.boot1);
-      }
-    } else { // right - mirror of left
-      fr(g, 5, 0, 8, 3, C.hat1); fr(g, 5, 2, 9, 4, C.hat1);
-      fr(g, 7, 0, 5, 2, C.hatLt);
-      fr(g, 6, 5, 6, 5, C.skin1); fr(g, 7, 5, 4, 4, C.skinLt);
-      fr(g, 10, 6, 2, 2, C.black); fr(g, 11, 7, 1, 1, C.white);
-      fr(g, 10, 6, 1, 1, 0x2050a0);
-      fr(g, 4, 5, 2, 1, C.skin2); fr(g, 4, 6, 1, 2, C.skin2);
-      fr(g, 5, 5, 3, 4, C.hair1); fr(g, 4, 4, 2, 2, C.hair2);
-      fr(g, 4, 10, 9, 7, C.tunic1); fr(g, 5, 10, 7, 6, C.tunicLt);
-      fr(g, 4, 14, 9, 1, C.belt); fr(g, 8, 13, 2, 2, C.gold);
-      fr(g, 12, 11, 2, 5, C.tunic1); fr(g, 12, 16, 2, 1, C.skin1);
-      if (walk) {
-        fr(g, 6, 17, 3, 4, C.boot1); fr(g, 9, 17, 4, 5, C.boot1);
-      } else {
-        fr(g, 6, 17, 3, 5, C.boot1); fr(g, 8, 17, 4, 5, C.boot1);
-      }
+  // Four poses per direction. Stride length follows distance travelled.
+  for(const dir of ['up','down','left','right'])for(let i=0;i<4;i++){
+    g=scene.make.graphics({add:false});
+    const side=dir==='left'||dir==='right',back=dir==='up';
+    const stride=[0,1,0,-1][i], lift=Math.abs(stride);
+    const ink=0x1b2235,hood=0x177367,light=0x51b58b,boot=0x804032;
+    const rect=(x,y,w,h,c)=>fr(g,dir==='left'?16-x-w:x,y-lift,w,h,c);
+    for(let j of [-1,1]){
+      const x=side?6+stride*j*3:6+3*j;
+      const y=18+(stride*j===1?0:lift);
+      rect(x,y-2,4,6,ink);rect(x+1,y-1,2,4,boot);
+      rect(x,y,4,1,0xb7693a);
+      if(side)rect(x+2,y+2,3,2,ink);
     }
-  };
-
-  ['down','up','left','right'].forEach(dir => {
-    [false, true].forEach(walk => {
-      g = scene.make.graphics({add:false});
-      drawPlayer(g, dir, walk);
-      g.generateTexture('player_'+dir+(walk?'_walk':''), CHAR_W, CHAR_H);
-      g.destroy();
-    });
-  });
-
+    rect(3,10,10,8,ink);rect(4,11,8,6,hood);rect(5,12,5,4,light);
+    rect(4,15,8,2,0x61343a);rect(7,15,2,2,0xffc46a);
+    for(let j of [-1,1]){
+      if(side&&j===1)continue;
+      const x=side?6-stride*2:6+j*5,y=11+(side?0:j*stride);
+      rect(x,y,4,6,ink);rect(x+1,y,2,4,hood);rect(x+1,y+4,2,1,0xffbc87);
+    }
+    rect(2,4,12,7,ink);rect(3,5,10,5,0x713c35);
+    if(!back){
+      rect(side?8:4,5,side?6:8,5,0xffbd86);
+      rect(side?9:5,6,side?5:6,3,0xffdc9e);
+      for(const x of side?[11]:[5,10])rect(x,6,1,3,ink);
+    }
+    rect(3,1,9,2,ink);rect(2,2,11,3,ink);rect(1,4,14,2,ink);
+    rect(4,2,7,2,light);rect(3,3,9,2,hood);rect(3,4,10,1,light);
+    rect(3,2,2,2,0xf39744);rect(2,1,1,2,0xffda72);
+    if(back)rect(3,5,10,4,hood);
+    rect(3,10,10,2,0xc54332);rect(4,10,8,1,0xff9950);
+    if(side||back){rect(1,11,4,2,0xb83439);rect(0,12+stride,3,2,0xf57340)}
+    g.generateTexture('player_'+dir+(i?'_'+i:''),16,24);g.destroy();
+  }
   // -- Item sprites (16x16 with SNES detail) --
   // Sword
   g = scene.make.graphics({add:false});
@@ -467,90 +387,64 @@ function genTextures(scene) {
   g.generateTexture('professor', CHAR_W, CHAR_H);
   g.destroy();
 
-  // -- Enemy: Forest Goblin (large combat sprite 48x48) --
-  g = scene.make.graphics({add:false});
-  const EW = 48, EH = 48;
-  // Body
-  fr(g, 14, 16, 20, 22, C.enemy1);
-  fr(g, 16, 18, 16, 18, C.enemyLt); // body highlight
-  fr(g, 14, 34, 20, 4, C.enemy2); // lower body shadow
-  // Belly
-  fr(g, 17, 24, 14, 10, C.enemyBelly);
-  fr(g, 19, 26, 10, 6, 0xc0b070);
-  // Head
-  fr(g, 12, 4, 24, 16, C.enemy1);
-  fr(g, 14, 5, 20, 13, C.enemyLt);
-  fr(g, 16, 2, 16, 4, C.enemy1); // top of head
-  // Eyes (menacing)
-  fr(g, 16, 8, 6, 5, C.white);
-  fr(g, 26, 8, 6, 5, C.white);
-  fr(g, 18, 9, 3, 3, C.enemyEye); fr(g, 28, 9, 3, 3, C.enemyEye);
-  fr(g, 19, 10, 1, 1, C.black); fr(g, 29, 10, 1, 1, C.black); // pupils
-  // Brow
-  fr(g, 15, 7, 8, 2, C.enemyDk); fr(g, 25, 7, 8, 2, C.enemyDk);
-  // Mouth with fangs
-  fr(g, 17, 15, 14, 3, 0x401008);
-  fr(g, 19, 14, 3, 2, C.white); fr(g, 26, 14, 3, 2, C.white); // fangs
-  // Ears (pointed)
-  fr(g, 8, 6, 4, 6, C.enemy1); fr(g, 36, 6, 4, 6, C.enemy1);
-  // Arms (muscular)
-  fr(g, 4, 18, 10, 16, C.enemy1); fr(g, 6, 20, 6, 12, C.enemyLt);
-  fr(g, 34, 18, 10, 16, C.enemy1); fr(g, 36, 20, 6, 12, C.enemyLt);
-  // Claws
-  fr(g, 4, 34, 3, 4, C.enemyDk); fr(g, 7, 34, 3, 4, C.enemyDk);
-  fr(g, 38, 34, 3, 4, C.enemyDk); fr(g, 41, 34, 3, 4, C.enemyDk);
-  // Legs
-  fr(g, 16, 38, 6, 10, C.enemy1); fr(g, 26, 38, 6, 10, C.enemy1);
-  fr(g, 17, 39, 4, 8, C.enemyLt); fr(g, 27, 39, 4, 8, C.enemyLt);
-  // Feet
-  fr(g, 14, 44, 10, 4, C.enemyDk); fr(g, 24, 44, 10, 4, C.enemyDk);
-  g.generateTexture('enemy_goblin', EW, EH);
-  g.destroy();
-
-  // -- Player combat sprite (larger, 32x48) --
-  g = scene.make.graphics({add:false});
-  const PW = 32, PH = 48;
-  // Shadow
-  fr(g, 6, PH-3, 20, 3, 0x000000, 0.2);
-  // Boots
-  fr(g, 8, 38, 7, 8, C.boot1); fr(g, 17, 38, 7, 8, C.boot1);
-  fr(g, 9, 39, 5, 6, C.boot2); fr(g, 18, 39, 5, 6, C.boot2);
-  fr(g, 8, 44, 8, 2, C.boot2); fr(g, 17, 44, 8, 2, C.boot2);
-  // Legs
-  fr(g, 9, 32, 6, 7, C.tunic1); fr(g, 17, 32, 6, 7, C.tunic1);
-  // Tunic body
-  fr(g, 6, 16, 20, 18, C.tunic1);
-  fr(g, 8, 17, 16, 16, C.tunicLt);
-  fr(g, 6, 16, 2, 18, C.tunicDk); fr(g, 24, 16, 2, 18, C.tunicDk);
-  // Belt
-  fr(g, 6, 28, 20, 2, C.belt);
-  fr(g, 14, 27, 4, 3, C.gold); // buckle
-  // Arms
-  fr(g, 2, 18, 4, 12, C.tunic1); fr(g, 26, 18, 4, 12, C.tunic1);
-  fr(g, 3, 19, 2, 10, C.tunicLt); fr(g, 27, 19, 2, 10, C.tunicLt);
-  // Hands
-  fr(g, 2, 30, 4, 3, C.skin1); fr(g, 26, 30, 4, 3, C.skin1);
-  // Head
-  fr(g, 8, 0, 16, 6, C.hat1);
-  fr(g, 7, 4, 18, 6, C.hat1);
-  fr(g, 10, 0, 12, 4, C.hatLt);
-  // Face
-  fr(g, 8, 8, 16, 9, C.skin1);
-  fr(g, 10, 8, 12, 7, C.skinLt);
-  // Eyes
-  fr(g, 10, 10, 4, 3, C.black); fr(g, 18, 10, 4, 3, C.black);
-  fr(g, 11, 10, 2, 2, 0x2050a0); fr(g, 19, 10, 2, 2, 0x2050a0);
-  fr(g, 12, 11, 1, 1, C.white); fr(g, 20, 11, 1, 1, C.white);
-  // Mouth
-  fr(g, 13, 14, 6, 1, 0xd89868);
-  // Hair
-  fr(g, 6, 6, 3, 6, C.hair1); fr(g, 23, 6, 3, 6, C.hair1);
-  // Ears (pointed)
-  fr(g, 5, 9, 3, 3, C.skin2); fr(g, 24, 9, 3, 3, C.skin2);
-  fr(g, 4, 9, 1, 2, C.skin2); fr(g, 27, 9, 1, 2, C.skin2);
-  g.generateTexture('player_combat', PW, PH);
-  g.destroy();
-
+  // Inked battle poses, rendered into small sprite textures.
+  for(const foe of [false,true]){
+    g=scene.make.graphics({add:false});
+    const ink=0x171632,gold=0xffc562,skin=foe?0x91cf50:0xffba80;
+    const poly=(c,...a)=>{
+      const pts=[];
+      for(let i=0;i<a.length;i+=2)pts.push({x:a[i],y:a[i+1]});
+      g.fillStyle(c).fillPoints(pts,true);
+    };
+    const line=(x,y,w,h,c)=>fr(g,x,y,w,h,c);
+    // Boots and bent legs
+    poly(ink,23,40,45,41,54,52,55,62,58,68,38,68,38,63,44,60,35,52,27,61,26,68,6,68,7,64,14,61,18,48);
+    poly(0x45416b,24,43,43,44,51,53,51,57,44,56,35,50,25,57,18,55);
+    poly(0x7992ad,19,54,25,45,34,46,25,51);
+    poly(0xa14c34,17,56,25,58,23,66,9,66,16,62);
+    poly(0xa14c34,44,58,53,59,54,66,41,66,47,63);
+    line(16,57,8,2,gold);line(45,59,8,2,gold);
+    // Scarf tails and jacket
+    poly(ink,35,21,46,24,61,15,57,24,68,21,54,32,39,30);
+    poly(0xed3930,36,23,46,26,58,19,54,26,62,24,52,30,39,28);
+    poly(ink,23,22,43,23,51,33,44,39,48,47,34,45,19,49,22,38,14,30);
+    poly(foe?0x733765:0x126565,24,25,40,25,46,34,40,38,44,44,33,42,22,46,25,36,18,30);
+    poly(foe?0xc36178:0x32bd90,24,26,38,27,31,32,37,30,29,38,24,37,21,30);
+    line(23,39,20,4,ink);line(28,39,6,4,gold);
+    // Forward fist
+    poly(ink,23,27,16,33,12,28,5,29,4,36,14,43,25,37);
+    poly(skin,15,36,10,30,6,31,6,35,14,40,22,35,21,31);
+    poly(0x542c3a,10,38,14,32,19,35,15,41);
+    // Head, pointed ear and cheek shadow
+    poly(ink,16,8,33,3,44,12,41,17,52,13,43,24,37,25,26,29,18,24,19,21,15,20,18,16);
+    poly(skin,19,12,35,11,37,19,47,16,40,22,36,21,27,27,20,23,21,20,18,19);
+    poly(foe?0x478549:0xd47655,29,24,35,15,35,22,39,22,27,27);
+    poly(ink,20,15,32,12,26,20,21,20);
+    poly(0xffffff,21,16,29,14,26,18,22,18);
+    line(22,16,2,3,ink);line(21,22,6,1,ink);
+    if(foe){
+      poly(ink,13,14,22,4,30,6,38,1,45,11,42,17,32,12,25,13);
+      poly(0xb74c49,18,12,23,6,29,8,37,4,42,11,32,9);
+      poly(0xfff7c4,24,25,27,19,28,24);
+      poly(ink,37,24,47,18,56,20,63,33,45,36,36,32);
+      poly(0x665789,39,26,49,20,55,23,60,31,45,33);
+      poly(0xd5c8ed,42,26,49,21,54,23,47,24);
+    }else{
+      poly(ink,14,13,22,4,37,3,47,8,50,16,40,14,35,22,33,14,28,18,30,12);
+      poly(0x209878,18,11,24,6,36,5,45,9,47,13,35,10);
+      poly(0x71e6ac,21,10,25,6,35,6,28,8);
+      poly(gold,36,10,43,1,43,7);
+      poly(ink,9,39,13,37,38,49,36,54);
+      poly(0xddfaff,14,40,1,12,3,24,11,42);
+      poly(0x72a9dc,1,12,9,39,12,42,4,29);
+      poly(gold,6,42,18,35,19,37,7,45);
+    }
+    poly(ink,38,27,48,29,46,40,31,45,23,43,23,37,35,35);
+    poly(skin,40,29,46,31,44,39,30,43,25,41,26,38,37,37);
+    poly(0x643445,30,36,39,34,41,41,32,44);
+    line(32,37,6,2,gold);
+    g.generateTexture(foe?'enemy_goblin':'player_combat',70,70);g.destroy();
+  }
   // -- Chest --
   g = scene.make.graphics({add:false});
   fr(g, 1, 4, 14, 10, 0x8b6914);
@@ -657,6 +551,12 @@ function makeMap() {
   }
   // Keep both front steps clear.
   m[9][8]=1; m[23][22]=1;
+  // Guarantee clear approaches to the relics and the eastern gate.
+  for(let x=8;x<=27;x++)m[15][x]=1;
+  for(let y=9;y<=21;y++)m[y][8]=1;
+  for(let y=11;y<=15;y++)m[y][22]=1;
+  m[10][22]=21; m[22][8]=20;
+  m[14][16]=1;
   return m;
 }
 
@@ -664,7 +564,7 @@ function makeMap() {
 const STATE = {
   items: { sword: false, shield: false, map: false },
   itemCount: 0,
-  questStarted: false,
+  phase:'village',lights:0,questStarted: false,
   inHouse: false,
   currentHouse: 0,
   showingMessage: false,
@@ -687,6 +587,10 @@ try {
     STATE.itemCount=Object.values(STATE.items).filter(Boolean).length;
     STATE.questStarted=s.quest && STATE.itemCount===3;
     STATE.inHouse=!!s.house; STATE.currentHouse=s.house;
+    if(STATE.questStarted && ['woods','end'].includes(s.phase)){
+      STATE.phase=s.phase;
+      STATE.lights=(s.lights|0)&7;
+    }
     checkpoint=s;
     notice.textContent='Save found · '+STATE.itemCount+'/3';
   }
@@ -694,7 +598,7 @@ try {
 function saveProgress(){
   if(!activeRoom || resetting || STATE.combatActive)return;
   const {player,houseNum=0,facing}=activeRoom;
-  const data=JSON.stringify({seed,items:STATE.items,quest:STATE.questStarted,house:houseNum,
+  const data=JSON.stringify({seed,phase:STATE.phase,lights:STATE.lights,items:STATE.items,quest:STATE.questStarted,house:houseNum,
     x:Math.round(player.x),y:Math.round(player.y),facing});
   if(data===previous)return;
   try{
@@ -708,7 +612,7 @@ function trackRoom(scene){
   if(checkpoint){
     const {x,y,facing}=checkpoint;
     if(scene.houseNum ? (x>=142&&x<=242&&y>=80&&y<=166) : (x>=32&&x<=448&&y>=24&&y<=448))
-      scene.player.body.reset(x,y);
+      scene.player.body?.reset(x,y);
     if(['up','down','left','right'].includes(facing))scene.facing=facing;
     checkpoint=null;
   }
@@ -784,10 +688,12 @@ class BootScene extends Phaser.Scene {
     sky.fillStyle(0x081829,.96).fillRoundedRect(125,193,134,32,6);
     sky.lineStyle(1,0xfcd18a).strokeRoundedRect(126,194,132,30,5);
     label(209,checkpoint?'▶  CONTINUE':'▶  BEGIN',15,'#ffdd96');
-    label(245,checkpoint?(checkpoint.house?'Village cabin':'Evergreen Village')+'  ·  '+STATE.itemCount+'/3 relics':'Tap the screen or press Enter',10,'#bee0da');
+    label(245,checkpoint?(STATE.phase==='end'?'Journey complete':STATE.phase==='woods'?'Dark Woods':checkpoint.house?'Village cabin':'Evergreen Village')+'  ·  '+STATE.itemCount+'/3 relics':'Tap the screen or press Enter',10,'#bee0da');
     const go=()=>{
       window.touchActionJust=false;
-      if(STATE.inHouse)this.scene.start('HouseScene',{houseNum:STATE.currentHouse});
+      if(STATE.phase==='woods')this.scene.start('Woods');
+      else if(STATE.phase==='end')this.scene.start('Homecoming');
+      else if(STATE.inHouse)this.scene.start('HouseScene',{houseNum:STATE.currentHouse});
       else this.scene.start('OverworldScene');
     };
     this.events.on('update',()=>{if(window.touchActionJust)go()});
@@ -845,6 +751,9 @@ class OverworldScene extends Phaser.Scene {
         detail.fillStyle(0xffe59c,.8).fillRect(u+5,v+5,2,5).fillRect(u+9,v+5,2,5);
       }
     }
+    fireflies(this,480,480,32);
+    this.gate=caption(this,433,224,'EAST →',8).setVisible(STATE.questStarted);
+    this.shadow=null;this.lastX=this.lastY=null;
     // Professor NPC
     for (let y=0;y<MAP_H;y++) for(let x=0;x<MAP_W;x++) {
       if (this.mapData[y][x]===30) {
@@ -877,7 +786,7 @@ class OverworldScene extends Phaser.Scene {
       if (r===99) break;
     }
 
-    this.player = this.physics.add.sprite(spawnX*TILE+TILE/2, spawnY*TILE+CHAR_H/2-4, 'player_down');
+    this.player = this.physics.add.sprite(spawnX*TILE+TILE/2, spawnY*TILE+2, 'player_down');
     this.player.setCollideWorldBounds(true);
     this.player.body.setSize(12, 12);
     this.player.body.setOffset(2, 12);
@@ -901,6 +810,11 @@ class OverworldScene extends Phaser.Scene {
     }
     this.enteringHouse = false;
 
+    if(STATE.returnDoor){
+      const door=this.doorTiles.find(d=>d.houseNum===STATE.returnDoor);
+      if(door)this.player.body.reset(door.x*TILE+8,door.y*TILE+19);
+      STATE.returnDoor=0;
+    }
     // Camera - zoomed in close (SNES feel)
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
     this.cameras.main.setZoom(2);
@@ -923,7 +837,7 @@ class OverworldScene extends Phaser.Scene {
         this.ui.showMessageSequence([
           'At dusk, a rider brings you a torn letter. You know the handwriting. It belongs to Elara.',
           '“I left my sword in the northwest cabin. Find the shield and map before you follow me. Watch for a glint of light.”',
-          matchMedia('(any-pointer: coarse)').matches ? 'Slide your thumb across the arrows to walk. Tap A near a chest, a sparkle or a villager.' : 'Move with the arrow keys. Face a chest, a sparkle or a villager and press Space.'
+          actionButton.offsetWidth>0 ? 'Slide your thumb across the arrows to walk. Tap A near a chest, a sparkle or a villager.' : 'Move with the arrow keys. Face a chest, a sparkle or a villager and press Space.'
         ]);
       });
     }
@@ -939,15 +853,11 @@ class OverworldScene extends Phaser.Scene {
     else if (td.right||this.cursors.right.isDown) { vx=SPEED; this.facing='right'; }
     this.player.setVelocity(vx, vy);
 
-    if (vx!==0||vy!==0) {
-      this.walkTimer += delta;
-      if (this.walkTimer > 180) { this.walkTimer=0; this.walkFrame=1-this.walkFrame; }
-      this.player.setTexture('player_'+this.facing+(this.walkFrame?'_walk':''));
-    } else {
-      this.player.setTexture('player_'+this.facing);
-      this.walkTimer=0; this.walkFrame=0;
+    animateWalk(this,vx,vy);
+    if(STATE.questStarted && this.player.x>=424 && Math.abs(this.player.y-244)<16){
+      this.scene.stop('UIScene');
+      this.scene.start('Woods');return;
     }
-
     // Check if player walked into a door
     if (!this.enteringHouse && (vx!==0||vy!==0)) {
       const ptx = Math.floor(this.player.x / TILE);
@@ -979,7 +889,13 @@ class OverworldScene extends Phaser.Scene {
     else if (this.facing==='down') cy+=TILE;
     else if (this.facing==='left') cx-=TILE;
     else cx+=TILE;
-    const tileX=Math.floor(cx/TILE), tileY=Math.floor(cy/TILE);
+    let tileX=Math.floor(cx/TILE), tileY=Math.floor(cy/TILE);
+    // Small touch taps can turn the hero away from a nearby relic.
+    for(const [x,y,item] of [[22,10,'shield'],[8,22,'map']]){
+      if(!STATE.items[item] && Math.hypot(px-x*TILE-8,py+6-y*TILE-8)<TILE*1.65){
+        tileX=x;tileY=y;break;
+      }
+    }
     if (tileX<0||tileX>=MAP_W||tileY<0||tileY>=MAP_H) return;
     const tile = this.mapData[tileY][tileX];
 
@@ -1009,16 +925,11 @@ class OverworldScene extends Phaser.Scene {
     if (STATE.itemCount<3) {
       this.ui.showMessage('Professor Elm: "Hello, adventurer! Our village hides three ancient relics. Find them all and return to me!"');
     } else if (!STATE.questStarted) {
-      STATE.questStarted=true; saveProgress();
+      STATE.questStarted=true; this.gate.setVisible(true); saveProgress();
       this.ui.showMessageSequence([
-        'Professor Elm: "Incredible! You found all three relics!"',
-        '"I must ask a great favor of you..."',
-        '"My daughter, Elara, left for Maplehollow village a week ago."',
-        '"She went to help an old family friend who sent an urgent letter."',
-        '"The letter spoke of a troublemaker terrorizing their village."',
-        '"To reach Maplehollow she must pass through the Dark Woods..."',
-        '"I fear those woods hold dangers she didn\'t expect."',
-        '"Will you follow the eastern path and find her? Take these relics - you\'ll need them!"',
+        'Elm: “That letter is from my daughter! Elara went to Maplehollow to search for the missing villagers.”',
+        '“A goblin stole the light from the forest trail. Without it they can’t find their way home.”',
+        '“Take the east road. Light the three lanterns and get past that goblin. Bring them home.”',
       ]);
     } else {
       this.ui.showMessage('Professor Elm: "Please hurry through the Dark Woods to Maplehollow! Elara needs help!"');
@@ -1027,9 +938,7 @@ class OverworldScene extends Phaser.Scene {
 
   checkAllItems() {
     if (STATE.itemCount===3) {
-      this.time.delayedCall(2000, () => {
-        this.ui.showMessage('You have all 3 relics! The Professor is signaling to you from the village center!');
-      });
+      this.ui.messageQueue.push('All three relics! Find Professor Elm near the village center.');
     }
   }
 }
@@ -1038,6 +947,7 @@ class OverworldScene extends Phaser.Scene {
 class HouseScene extends Phaser.Scene {
   constructor() { super('HouseScene'); }
   create(data) {
+    this.shadow=null;this.lastX=this.lastY=null;
     this.chest=null;
     this.houseNum = data.houseNum||1;
     const W=8, H=7; // room size in tiles
@@ -1079,7 +989,7 @@ class HouseScene extends Phaser.Scene {
     // Exit mat at bottom center
     const exitX=ox+exitCol*TILE+TILE/2, exitY=oy+(H-1)*TILE+TILE/2;
     this.add.image(exitX, exitY, 'exitMat');
-    this.exitZone = this.add.zone(exitX, exitY+TILE/2, TILE, 8);
+    this.exitZone = this.add.zone(exitX, exitY+5, 44, 10);
     this.physics.add.existing(this.exitZone, true);
 
     // Chest in house 1
@@ -1105,16 +1015,33 @@ class HouseScene extends Phaser.Scene {
     this.physics.add.collider(this.player, walls);
     if(this.chest) this.physics.add.collider(this.player, this.chest);
     this.physics.add.overlap(this.player, this.exitZone, ()=>{
-      if(this.facing==='down') { STATE.inHouse=false; this.scene.start('OverworldScene'); }
+      if(this.facing==='down') { STATE.returnDoor=this.houseNum; STATE.inHouse=false; this.scene.start('OverworldScene'); }
     });
 
     // Constrain physics world to the room area
     this.physics.world.setBounds(ox, oy, roomPxW, roomPxH);
 
-    // Camera: zoom in on the room and center it
-    this.cameras.main.setZoom(3);
-    this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
-    this.cameras.main.setBounds(ox - TILE, oy - TILE, roomPxW + TILE*2, roomPxH + TILE*2);
+    // Frame the whole room so the chest and exit stay in view.
+    this.cameras.main.setZoom(1.85);
+    this.cameras.main.centerOn(GAME_W/2,GAME_H/2);
+    const decor=this.add.graphics();
+    decor.lineStyle(2,0x593644).strokeRect(ox-1,oy-1,roomPxW+2,roomPxH+2);
+    decor.fillStyle(0x492939,.35).fillRect(ox+34,oy+52,58,32);
+    decor.fillStyle(0x943f40).fillRect(ox+32,oy+50,58,32);
+    decor.lineStyle(1,0xe9ad67).strokeRect(ox+35,oy+53,52,26);
+    for(let i=-1;i<=1;i++){
+      const a=ox+61+15*i,b=oy+66;
+      for(let k=-5;k<=5;k++)decor.fillStyle(0xe2a766).fillRect(a-5+Math.abs(k),b+k,11-2*Math.abs(k),1);
+      decor.fillStyle(0x823748).fillRect(a-2,b-2,5,5);
+    }
+    for(const x of [ox+12,ox+roomPxW-12]){
+      decor.fillStyle(0xffb756,.16).fillCircle(x,oy+10,14);
+      decor.fillStyle(0x46263a).fillRect(x-3,oy+4,7,10);
+      decor.fillStyle(0xffdb80).fillRect(x-2,oy+6,5,6);
+      decor.fillStyle(0xfff7cd).fillRect(x,oy+6,2,5);
+    }
+    const arrow=this.add.triangle(exitX,exitY,0,0,10,0,5,5,0xffef9c).setDepth(6);
+    this.tweens.add({targets:arrow,y:exitY+3,yoyo:true,repeat:-1,duration:530});
 
     this.cursors=this.input.keyboard.createCursorKeys();
     this.spaceKey=this.input.keyboard.addKey('SPACE');
@@ -1141,12 +1068,7 @@ class HouseScene extends Phaser.Scene {
     if(td.left||this.cursors.left.isDown){vx=-SPEED;this.facing='left';}
     else if(td.right||this.cursors.right.isDown){vx=SPEED;this.facing='right';}
     this.player.setVelocity(vx,vy);
-    if(vx!==0||vy!==0){
-      this.walkTimer+=delta;
-      if(this.walkTimer>180){this.walkTimer=0;this.walkFrame=1-this.walkFrame;}
-      this.player.setTexture('player_'+this.facing+(this.walkFrame?'_walk':''));
-    } else this.player.setTexture('player_'+this.facing);
-
+    animateWalk(this,vx,vy);
     this.actionCooldown-=delta;
     const act=window.touchActionJust||Phaser.Input.Keyboard.JustDown(this.spaceKey)||Phaser.Input.Keyboard.JustDown(this.enterKey);
     if(act&&this.actionCooldown<=0){
@@ -1155,7 +1077,7 @@ class HouseScene extends Phaser.Scene {
         STATE.items.sword=true; STATE.itemCount++; saveProgress();
         this.chest.destroy(); this.chest=null;
         this.ui.showMessage('You found the SWORD! Its blade shines with a faint blue light.');
-        if(STATE.itemCount===3) this.time.delayedCall(2000,()=>this.ui.showMessage('All 3 relics found! Go talk to the Professor!'));
+        if(STATE.itemCount===3)this.ui.messageQueue.push('All three relics! Find Professor Elm near the village center.');
       }
     }
   }
@@ -1180,7 +1102,7 @@ class UIScene extends Phaser.Scene {
     this.invContainer = this.add.container(0,0).setScrollFactor(0).setDepth(90);
     this.invBg = this.add.graphics().setScrollFactor(0);
     this.invText = this.add.text(6, 4, '', {
-      fontFamily:'Courier New', fontSize:'8px', color:'#f0d848',
+      fontFamily:'monospace', fontSize:'10px', backgroundColor:'#102539',padding:{x:4,y:3},color:'#ffedb4',
       stroke:'#000000', strokeThickness:2
     }).setScrollFactor(0).setDepth(90);
 
@@ -1190,12 +1112,12 @@ class UIScene extends Phaser.Scene {
   }
 
   update(time,delta) {
-    this.goal.setText(STATE.questStarted?'Find Elara':STATE.itemCount===3?'Speak to Elm':!STATE.items.sword?(STATE.inHouse && STATE.currentHouse===1?'Find the chest':'Sword · NW cabin'):!STATE.items.shield?'Shield · NE rock':'Map · SW tree');
+    this.goal.setText(STATE.inHouse && (STATE.currentHouse!==1 || STATE.items.sword)?'Exit · walk down':STATE.questStarted?'East road → Woods':STATE.itemCount===3?'Speak to Elm':!STATE.items.sword?(STATE.inHouse && STATE.currentHouse===1?'Find the chest':'Sword · NW cabin'):!STATE.items.shield?'Shield · NE rock':'Map · SW tree');
     const inv=[];
     if(STATE.items.sword) inv.push('⚔ Sword');
     if(STATE.items.shield) inv.push('🛡 Shield');
     if(STATE.items.map) inv.push('🗺 Map');
-    this.invText.setText(inv.length>0?inv.join('  '):'');
+    this.invText.setVisible(inv.length>0).setText(inv.length>0?inv.join('  '):'');
 
     if(STATE.showingMessage&&!this.messageComplete){
       this.charTimer+=delta;
@@ -1261,86 +1183,179 @@ class UIScene extends Phaser.Scene {
   hideMessage(){STATE.showingMessage=false;this.textBox.setVisible(false);this.msgText.setVisible(false);this.promptText.setVisible(false);}
 }
 
+function animateWalk(scene,vx,vy){
+  const p=scene.player;
+  if(!scene.shadow)scene.shadow=scene.add.ellipse(p.x,p.y+10,15,5,0x122338,.4).setDepth(4);
+  scene.shadow.setPosition(p.x,p.y+10);
+  const dist=Math.hypot(p.x-(scene.lastX??p.x),p.y-(scene.lastY??p.y));
+  scene.lastX=p.x;scene.lastY=p.y;
+  if(vx||vy)scene.walkTimer+=Math.min(dist,5);
+  else scene.walkTimer=0;
+  const frame=Math.floor(scene.walkTimer/6)%4;
+  p.setTexture('player_'+scene.facing+(frame?'_'+frame:''));
+  if(vx&&vy)p.body.velocity.normalize().scale(SPEED);
+}
+function fireflies(scene,w,h,n){
+  for(let i=0;i<n;i++){
+    const dot=scene.add.rectangle(Math.random()*w,Math.random()*h,2,2,0xffe88b).setDepth(7);
+    scene.tweens.add({targets:dot,x:'+=8',y:'-=13',alpha:0,duration:1200+Math.random()*1900,repeat:-1,yoyo:true});
+  }
+}
+function caption(scene,x,y,t,size=11){
+  return scene.add.text(x,y,t,{fontFamily:'monospace',fontSize:size+'px',color:'#ffedc2',
+    align:'center',backgroundColor:'#0a192c',padding:{x:6,y:4}}).setOrigin(.5).setDepth(15);
+}
+class Woods extends Phaser.Scene{
+  constructor(){super('Woods')}
+  create(){
+    STATE.phase='woods'; STATE.combatActive=false;
+    this.cameras.main.setBackgroundColor('#142838');
+    const rng=new Phaser.Math.RandomDataGenerator(['darkwoods']);
+    const ground=this.add.graphics();
+    // A trail around a brook, with three signposts to relight.
+    for(let y=0;y<16;y++)for(let x=0;x<24;x++){
+      const edge=x<2||x>21||y<2||y>13;
+      this.add.image(x*16+8,y*16+8,edge?'tree':'grass1').setTint(edge?0x50749d:0x557c97);
+    }
+    ground.setDepth(1);
+    for(let y=32;y<224;y++){
+      const x=174+Math.round(Math.sin(y*.06)*6);
+      ground.fillStyle(0x173650).fillRect(x,y,34,1);
+      if(y%4===0)ground.fillStyle(0x528297).fillRect(x+rng.between(0,21),y,8,1);
+    }
+    for(let i=0;i<13;i++)ground.fillStyle(i%2?0x995b44:0xb27549).fillRect(160+i*5,104,4,40);
+    for(let i=0;i<48;i++){
+      const x=rng.between(34,348),y=rng.between(36,222);
+      if(Math.abs(x-192)>44)ground.fillStyle(0x6fa184,.6).fillRect(x,y,3,2);
+    }
+    for(const [x,y] of [[50,46],[122,53],[125,66],[75,188],[94,191],[243,63],[300,60],[310,69],[250,185],[269,193],[323,109]]){
+      this.add.image(x,y,'tree').setScale(1.5).setTint(0x5897ac).setDepth(2);
+    }
+    this.lamps=[[84,68],[138,182],[270,94]].map(([x,y],i)=>{
+      ground.fillStyle(0x192335).fillRect(x-2,y-6,5,16).fillRect(x-6,y-10,13,12);
+      const glow=this.add.circle(x,y-5,18,0xffbf63,.24).setDepth(2);
+      const lamp=this.add.rectangle(x,y-4,7,8,0xfdd575).setDepth(3);
+      this.tweens.add({targets:glow,alpha:.08,yoyo:true,duration:820,repeat:-1});
+      return {x,y,glow,lamp};
+    });
+    this.add.image(331,166,'enemy_goblin').setScale(.68).setDepth(3);
+    this.player=this.physics.add.sprite(48,128,'player_right').setDepth(9);
+    this.walkTimer=0;this.facing='right';this.shadow=null;this.lastX=this.lastY=null;
+    this.cursors=this.input.keyboard.createCursorKeys();
+    this.hint=caption(this,192,15,'');
+    caption(this,192,242,'Dark Woods  ·  Cross at the wooden bridge',10);
+    fireflies(this,384,256,30);
+    trackRoom(this);
+    this.refreshLamps();
+    this.cameras.main.fadeIn(400);
+  }
+  refreshLamps(){
+    this.lamps.forEach(({glow,lamp},i)=>{
+      glow.setVisible(!!(STATE.lights&(1<<i)));
+      lamp.setFillStyle(STATE.lights&(1<<i)?0xffce62:0x9ddfff);
+    });
+  }
+  update(){
+    const d=window.touchDir;
+    let vx=Number(!!(d.right||this.cursors.right.isDown))-Number(!!(d.left||this.cursors.left.isDown));
+    let vy=Number(!!(d.down||this.cursors.down.isDown))-Number(!!(d.up||this.cursors.up.isDown));
+    const p=this.player;
+    if(vx||vy)this.facing=vx?(vx>0?'right':'left'):(vy>0?'down':'up');
+    const x=Phaser.Math.Clamp(p.x,36,348),y=Phaser.Math.Clamp(p.y,42,212);
+    if(x!==p.x||y!==p.y)p.body.reset(x,y);
+    if(y<102||y>136){
+      if(x>167&&x<216)p.body.reset(x<192?167:216,y);
+    }else if(x>167&&x<216&&((y<106&&vy<0)||(y>132&&vy>0)))vy=0;
+    p.setVelocity(vx*SPEED,vy*SPEED);animateWalk(this,vx,vy);
+    const i=this.lamps.findIndex((l,k)=>!(STATE.lights&(1<<k))&&Math.hypot(l.x-p.x,l.y-p.y)<28);
+    const count=this.lamps.filter((_,k)=>STATE.lights&(1<<k)).length;
+    const near=Math.hypot(p.x-334,p.y-166)<38;
+    const key=actionButton.offsetWidth?'A':'Space';
+    this.hint.setText(i>=0?key+' · Light lantern':count<3?'Light the blue lanterns  '+count+'/3':near?key+' · Challenge the goblin':'Approach the goblin in the southeast');
+    const act=window.touchActionJust||Phaser.Input.Keyboard.JustDown(this.cursors.space)||Phaser.Input.Keyboard.JustDown(this.input.keyboard.addKey('ENTER'));
+    window.touchActionJust=false;
+    if(act&&i>=0){
+      STATE.lights|=1<<i;this.refreshLamps();saveProgress();
+      this.tweens.add({targets:this.lamps[i].glow,scale:1.6,yoyo:true,duration:320});
+    }else if(act&&near&&count===3){
+      saveProgress();this.scene.start('CombatScene');
+    }
+  }
+}
+class Homecoming extends Phaser.Scene{
+  constructor(){super('Homecoming')}
+  create(){
+    STATE.phase='end';STATE.combatActive=false;
+    this.cameras.main.setBackgroundColor('#152339');
+    const g=this.add.graphics();
+    for(let y=0;y<156;y++){
+      const t=y/156;
+      g.fillStyle((42+Math.floor(210*t))<<16|(52+Math.floor(122*t))<<8|108).fillRect(0,y,384,1);
+    }
+    g.fillStyle(0xffe8a6).fillCircle(254,91,19);
+    for(let x=0;x<384;x++){
+      const y=110+Math.floor(14*Math.sin(x*.04)+7*Math.cos(x*.06));
+      g.fillStyle(0x505275).fillRect(x,y,1,60);
+    }
+    g.fillStyle(0x2c594e).fillRect(0,142,384,52);
+    for(let x=0;x<384;x+=16)if(x<132||x>242)this.add.image(x,139,'tree').setScale(2);
+    for(const x of [58,326]){
+      this.add.image(x,122,'houseRoof').setScale(3,2);
+      this.add.image(x,151,'window').setScale(3,2);
+    }
+    this.player=this.add.sprite(99,157,'player_right').setScale(1.6).setDepth(10);
+    this.add.image(216,157,'player_left').setScale(1.6).setTint(0xff99ce);
+    for(const [x,y] of [[259,149],[279,157],[299,148]])this.add.image(x,y,'professor').setTint(0xffdbb7);
+    this.facing='right';this.walkTimer=0;
+    this.tweens.add({targets:this.player,x:179,duration:1500,onUpdate:()=>animateWalk(this,1,0),onComplete:()=>animateWalk(this,0,0)});
+    fireflies(this,384,180,18);
+    caption(this,192,26,'MAPLEHOLLOW  ·  DAWN',15);
+    caption(this,192,213,'Elara lowers her lantern. “You found my letter!”\nBehind her, the missing villagers step into the light.\nTogether you lead them home.',11);
+    caption(this,192,245,'THE END   ·   3 RELICS   ·   3 LANTERNS',10);
+    this.cameras.main.fadeIn(700);
+    trackRoom(this);
+  }
+}
+
 // ===== COMBAT SCENE (SNES DBZ/FF Style) =====
 class CombatScene extends Phaser.Scene {
   constructor() { super('CombatScene'); }
   create(data) {
-    STATE.combatActive=true;
-    this.enemyHP=30; this.enemyMaxHP=30;
+    STATE.combatActive=true;STATE.playerHP=50;this.round=0;this.potions=2;
+    window.touchActionJust=false;
+    this.enemyHP=62; this.enemyMaxHP=62;
     this.turnState='player'; this.selectedAction=0;
-    this.actions=['Attack','Defend','Item'];
+    this.actions=['Attack','Defend','Potion'];
     this.defending=false;
 
     // === Detailed battle background ===
     const bg=this.add.graphics();
-    // Sky gradient (vivid blue like SNES)
-    for(let y=0;y<100;y++){
-      const t=y/100;
-      const r=Math.floor(40+t*30), gg=Math.floor(100+t*60), b=Math.floor(220-t*40);
-      bg.fillStyle((r<<16)|(gg<<8)|b,1);
-      bg.fillRect(0,y,GAME_W,1);
+    const rng=new Phaser.Math.RandomDataGenerator(['maple']);
+    for(let y=0;y<150;y++){
+      const f=y/150;
+      bg.fillStyle((40+Math.floor(212*f))<<16|(64+Math.floor(123*f))<<8|146).fillRect(0,y,384,1);
     }
-    // Clouds
-    bg.fillStyle(0xffffff, 0.5);
-    bg.fillRect(20,15,40,8); bg.fillRect(25,12,30,6); bg.fillRect(30,10,20,4);
-    bg.fillRect(200,25,50,10); bg.fillRect(210,20,35,8); bg.fillRect(215,18,25,5);
-    bg.fillRect(320,30,35,7); bg.fillRect(325,27,25,5);
-    bg.fillStyle(0xffffff, 0.3);
-    bg.fillRect(100,35,30,6); bg.fillRect(280,20,25,5);
-
-    // Background building (like DBZ Tenkaichi stage)
-    bg.fillStyle(0xb08050, 1);
-    bg.fillRect(80, 45, 220, 65); // main building wall
-    bg.fillStyle(0xc89868, 1);
-    bg.fillRect(85, 50, 210, 55); // wall face
-    // Roof
-    bg.fillStyle(0xc05030, 1);
-    bg.fillRect(70, 35, 240, 15);
-    bg.fillStyle(0xd86848, 1);
-    bg.fillRect(75, 37, 230, 8);
-    // Roof ridge
-    bg.fillStyle(0xa04028, 1);
-    bg.fillRect(70, 35, 240, 3);
-    // Windows
-    for(let wx=100; wx<280; wx+=40){
-      bg.fillStyle(0x504030,1);
-      bg.fillRect(wx, 55, 20, 25);
-      bg.fillStyle(0x3888c0,1);
-      bg.fillRect(wx+2, 57, 16, 21);
-      bg.fillStyle(0x504030,1);
-      bg.fillRect(wx+8, 55, 4, 25); // vertical bar
-      bg.fillRect(wx, 66, 20, 3); // horizontal bar
+    bg.fillStyle(0xffebae).fillCircle(198,93,32);
+    for(let i=0;i<28;i++)bg.fillStyle(0xffdbb6,.64).fillRect(rng.between(0,384),rng.between(39,99),rng.between(18,82),rng.between(1,3));
+    for(let k=0;k<3;k++)for(let x=0;x<384;x++){
+      const y=95+k*19+Math.floor(Math.sin(.025*x+3*k)*17+Math.cos(.07*x)*6+rng.frac()*3);
+      bg.fillStyle([0x79618c,0x454c78,0x243752][k]).fillRect(x,y,1,100);
     }
-    // Pillars
-    bg.fillStyle(0x907050,1);
-    bg.fillRect(90,50,8,55); bg.fillRect(280,50,8,55);
-    bg.fillStyle(0xa88868,1);
-    bg.fillRect(92,52,4,51); bg.fillRect(282,52,4,51);
-
-    // Bushes in front of building
-    bg.fillStyle(0x308040,1);
-    bg.fillRect(75,105,230,8);
-    bg.fillStyle(0x40a058,1);
-    for(let bx=80;bx<300;bx+=12){
-      bg.fillRect(bx,102,10,6);
-      bg.fillRect(bx+2,100,6,4);
+    for(let x=0;x<384;x+=7){
+      const h=rng.between(12,42);
+      bg.fillStyle(0x142942).fillTriangle(x-9,147,x,147-h,x+10,147);
     }
-
-    // Ground - tiled floor (like tournament arena)
-    bg.fillStyle(0xc0a880,1);
-    bg.fillRect(0,110,GAME_W,146);
-    // Tile pattern
-    for(let gy=110;gy<GAME_H;gy+=12){
-      for(let gx=0;gx<GAME_W;gx+=16){
-        const off=(Math.floor((gy-110)/12)%2)*8;
-        bg.fillStyle(gy%24<12?0xb89870:0xc8b088,1);
-        bg.fillRect(gx+off,gy,15,11);
-        bg.fillStyle(0xa08860,0.5);
-        bg.fillRect(gx+off,gy,15,1);
-        bg.fillRect(gx+off,gy,1,11);
-      }
+    bg.fillStyle(0x854953).fillRect(0,147,384,110);
+    for(let y=148;y<205;y+=7)for(let x=-10;x<385;x+=42){
+      const a=x+((y/7|0)%2)*21;
+      bg.fillStyle(0xb77666).fillRect(a,y,41,6);
+      bg.fillStyle(0xf0ac72).fillRect(a,y,40,1);
     }
-
+    for(const x of [93,292])bg.fillStyle(0x381f3c,.65).fillEllipse(x,174,86,13);
+    for(let i=0;i<16;i++){
+      const leaf=this.add.rectangle(rng.between(0,384),rng.between(45,144),4,2,0xffb254);
+      this.tweens.add({targets:leaf,x:'-=65',y:'+=34',alpha:0,duration:rng.between(1000,3000),repeat:-1});
+    }
     // === Life bars at top (DBZ style) ===
     const barUI = this.add.graphics();
     // Player bar (left)
@@ -1357,7 +1372,7 @@ class CombatScene extends Phaser.Scene {
     barUI.fillRect(10,24,120,4);
     // HP label
     this.add.text(134,14,'HP',{fontFamily:'Courier New',fontSize:'7px',color:'#e04040'});
-    this.add.text(134,22,'MP',{fontFamily:'Courier New',fontSize:'7px',color:'#4060e0'});
+    this.add.text(134,22,'KIT',{fontFamily:'Courier New',fontSize:'7px',color:'#4060e0'});
 
     // HP bar fill
     this.hpBar = this.add.graphics();
@@ -1378,12 +1393,23 @@ class CombatScene extends Phaser.Scene {
     this.updateBars();
 
     // Enemy sprite (large, centered-left)
-    this.enemySprite = this.add.image(100, 155, 'enemy_goblin').setScale(2.5);
+    this.enemySprite = this.add.image(292, 111, 'enemy_goblin').setScale(2).setFlipX(false);
     this.enemySprite.setDepth(5);
 
     // Player combat sprite (right side, facing left)
-    this.playerSprite = this.add.image(GAME_W-100, 165, 'player_combat').setScale(2.2).setFlipX(true);
+    this.playerSprite = this.add.image(93, 111, 'player_combat').setScale(2).setFlipX(true);
     this.playerSprite.setDepth(5);
+    for(const [sprite,period] of [[this.playerSprite,480],[this.enemySprite,620]]){
+      this.tweens.add({targets:sprite,y:108,duration:period,yoyo:true,repeat:-1,ease:'Sine.inOut'});
+    }
+    this.impact=(x,y,color)=>{
+      const fx=this.add.graphics().setDepth(8);
+      for(let i=0;i<11;i++){
+        const angle=i*Math.PI*2/11;
+        fx.fillStyle(color).fillTriangle(x-3,y,x+3,y+4,x+Math.cos(angle)*54,y+Math.sin(angle)*48);
+      }
+      this.tweens.add({targets:fx,alpha:0,duration:300,onComplete:()=>fx.destroy()});
+    };
 
     // === Action menu (SNES style bordered box) ===
     const menuG = this.add.graphics();
@@ -1397,7 +1423,7 @@ class CombatScene extends Phaser.Scene {
     this.menuTexts=[];
     this.actions.forEach((a,i)=>{
       this.menuTexts.push(this.add.text(26, 198+i*16, a, {
-        fontFamily:'Courier New',fontSize:'10px',color:'#e8e8f0'
+        fontFamily:'Courier New',fontSize:'12px',color:'#e8e8f0'
       }));
     });
     this.cursor = this.add.text(14, 198, '▶', {fontFamily:'Courier New',fontSize:'10px',color:'#f0c840'});
@@ -1411,8 +1437,8 @@ class CombatScene extends Phaser.Scene {
     logG.lineStyle(1, C.uiBorder, 0.4);
     logG.strokeRect(103, 193, GAME_W-112, 52);
 
-    this.logText = this.add.text(110, 200, 'A fearsome Goblin blocks the path!', {
-      fontFamily:'Courier New',fontSize:'9px',color:'#e8e8f0',
+    this.logText = this.add.text(110, 200, 'Defend against charged blows to counter!', {
+      fontFamily:'Courier New',fontSize:'12px',color:'#e8e8f0',
       wordWrap:{width:GAME_W-130}
     });
 
@@ -1420,6 +1446,11 @@ class CombatScene extends Phaser.Scene {
     this.cursors=this.input.keyboard.createCursorKeys();
     this.spaceKey=this.input.keyboard.addKey('SPACE');
     this.enterKey=this.input.keyboard.addKey('ENTER');
+    this.input.on('pointerdown',pointer=>{
+      if(pointer.x<6||pointer.x>96||pointer.y<190||pointer.y>248||this.turnState!=='player'||this.actionCooldown>0)return;
+      this.selectedAction=Phaser.Math.Clamp(Math.floor((pointer.y-195)/16),0,2);
+      this.cursor.setY(198+16*this.selectedAction);this.doPlayerAction();
+    });
     this.actionCooldown=400;
   }
 
@@ -1437,7 +1468,7 @@ class CombatScene extends Phaser.Scene {
     // Player MP
     this.mpBar.clear();
     this.mpBar.fillStyle(C.mpBlue,1);
-    this.mpBar.fillRect(10,24, Math.floor(120*(STATE.playerMP/STATE.playerMaxMP)), 4);
+    this.mpBar.fillRect(10,24, Math.floor(120*(this.potions/2)), 4);
 
     // Enemy HP
     this.enemyBar.clear();
@@ -1450,7 +1481,8 @@ class CombatScene extends Phaser.Scene {
 
   update(time,delta) {
     this.actionCooldown-=delta;
-    if(this.actionCooldown>0) return;
+    if(this.actionCooldown>0){window.touchActionJust=false;return;}
+    if(this.turnState!=='player'){window.touchActionJust=false;return;}
     if(this.turnState==='player'){
       const td=window.touchDir||{};
       if(td.up||Phaser.Input.Keyboard.JustDown(this.cursors.up)){
@@ -1467,29 +1499,30 @@ class CombatScene extends Phaser.Scene {
   }
 
   doPlayerAction() {
-    this.defending=false;
+    this.turnState='animating';this.defending=false;
     const a=this.actions[this.selectedAction];
     if(a==='Attack'){
       const dmg=6+Math.floor(Math.random()*5)+(STATE.items.sword?4:0);
       this.enemyHP=Math.max(0,this.enemyHP-dmg);
       this.logText.setText('Hero slashes for '+dmg+' damage!');
       // Attack animation - player lunges
-      this.tweens.add({targets:this.playerSprite, x:this.playerSprite.x-30, duration:100, yoyo:true});
+      this.tweens.add({targets:this.playerSprite, x:this.playerSprite.x+72, duration:100, yoyo:true});
       this.tweens.add({targets:this.enemySprite, alpha:0.2, duration:60, yoyo:true, repeat:3, delay:100});
       // Hit flash
-      this.cameras.main.flash(100, 255,255,255, false, null, null);
+      this.time.delayedCall(90,()=>this.impact(245,116,0xffee92));
     } else if(a==='Defend'){
       this.defending=true;
       this.logText.setText('Hero braces for impact!');
-      this.tweens.add({targets:this.playerSprite, scaleX:2.0, scaleY:2.4, duration:200, yoyo:true});
+      this.tweens.add({targets:this.playerSprite, scaleX:2.1, scaleY:1.9, duration:200, yoyo:true});
     } else {
-      if(STATE.playerHP<STATE.playerMaxHP){
-        const h=12; STATE.playerHP=Math.min(STATE.playerMaxHP,STATE.playerHP+h);
+      if(this.potions && STATE.playerHP<STATE.playerMaxHP){
+        this.potions--;this.menuTexts[2].setText('Potion '+this.potions);
+        const h=Math.min(20,50-STATE.playerHP); STATE.playerHP=Math.min(STATE.playerMaxHP,STATE.playerHP+h);
         this.logText.setText('Hero drinks a potion! +'+h+' HP!');
         // Healing sparkle
         this.tweens.add({targets:this.playerSprite, tint:0x80ff80, duration:300, yoyo:true,
           onComplete:()=>this.playerSprite.clearTint()});
-      } else this.logText.setText('No items needed right now.');
+      } else {this.logText.setText(this.potions?'Already at full health.':'No potions left.');this.turnState='player';return;}
     }
     this.updateBars();
     if(this.enemyHP<=0){this.time.delayedCall(800,()=>this.victory());return;}
@@ -1498,34 +1531,41 @@ class CombatScene extends Phaser.Scene {
   }
 
   enemyTurn() {
-    let dmg=4+Math.floor(Math.random()*6);
+    const charged=this.round%3===1;
+    this.round++;
+    let dmg=charged?27:8;
     if(STATE.items.shield) dmg=Math.max(1,dmg-3);
     if(this.defending) dmg=Math.max(1,Math.floor(dmg/2));
     STATE.playerHP=Math.max(0,STATE.playerHP-dmg);
-    this.logText.setText('Goblin strikes for '+dmg+' damage!');
+    if(this.defending && charged){
+      dmg=0;this.enemyHP=Math.max(0,this.enemyHP-20);
+      this.logText.setText('Shield counter! 20 damage.');
+    }else this.logText.setText('Hit for '+dmg+'. '+(this.round%3===1?'Charging! Defend now.':'Your turn.'));
+    if(this.enemyHP===0){this.updateBars();this.victory();return;}
     // Enemy attack animation
-    this.tweens.add({targets:this.enemySprite, x:this.enemySprite.x+35, duration:120, yoyo:true});
+    this.tweens.add({targets:this.enemySprite, x:this.enemySprite.x-60, duration:120, yoyo:true});
     this.tweens.add({targets:this.playerSprite, alpha:0.3, duration:60, yoyo:true, repeat:3, delay:120});
-    this.cameras.main.shake(200, 0.015);
+    this.impact(145,115,dmg?0xff754a:0x84edff);
+    this.cameras.main.shake(120, 0.007);
     this.updateBars();
     if(STATE.playerHP<=0){this.time.delayedCall(800,()=>this.defeat());return;}
     this.turnState='player'; this.actionCooldown=400;
   }
 
   victory() {
-    STATE.combatActive=false;
+    this.turnState='done';window.touchActionJust=false;
     this.logText.setText('Victory! The Goblin is vanquished!');
     // Death animation
     this.tweens.add({targets:this.enemySprite, alpha:0, scaleX:0.5, scaleY:0.5, y:this.enemySprite.y+20,
       duration:800, ease:'Power2'});
-    this.time.delayedCall(2000,()=>{this.scene.stop();this.scene.resume('OverworldScene');});
+    this.time.delayedCall(2000,()=>{this.scene.start('Homecoming');});
   }
 
   defeat() {
-    STATE.combatActive=false; STATE.playerHP=STATE.playerMaxHP;
+    this.turnState='done'; STATE.playerHP=STATE.playerMaxHP;
     this.logText.setText('Defeated... but fate grants another chance.');
     this.tweens.add({targets:this.playerSprite, alpha:0, duration:600});
-    this.time.delayedCall(2500,()=>{this.scene.stop();this.scene.resume('OverworldScene');});
+    this.time.delayedCall(2500,()=>{this.scene.start('Woods');});
   }
 }
 
@@ -1545,7 +1585,7 @@ const config = {
     default: 'arcade',
     arcade: { gravity:{y:0}, debug:false }
   },
-  scene: [BootScene, OverworldScene, HouseScene, UIScene, CombatScene],
+  scene: [BootScene, OverworldScene, HouseScene, UIScene, CombatScene, Woods, Homecoming],
   backgroundColor: '#080810',
 };
 
