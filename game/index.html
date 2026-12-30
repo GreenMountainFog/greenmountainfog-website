@@ -1,101 +1,79 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>GreenMountainFog - The Journey</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { overflow: hidden; width: 100%; height: 100%; }
-    body {
-      background: #0a0a0a;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      font-family: 'Courier New', monospace;
-      touch-action: none;
-      -webkit-touch-callout: none;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-    #game-container { position: relative; }
-    canvas { display: block; image-rendering: pixelated; touch-action: none; }
-    /* Touch controls overlay */
-    #touch-controls {
-      display: none;
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      height: 140px;
-      z-index: 1000;
-      pointer-events: none;
-    }
-    @media (pointer: coarse) {
-      #touch-controls { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; }
-    }
-    .dpad {
-      position: relative;
-      width: 120px; height: 120px;
-      pointer-events: auto;
-    }
-    .dpad-btn {
-      position: absolute;
-      width: 40px; height: 40px;
-      background: rgba(255,255,255,0.25);
-      border: 2px solid rgba(255,215,0,0.5);
-      border-radius: 6px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px; color: rgba(255,255,255,0.8);
-      touch-action: none;
-    }
-    .dpad-btn:active { background: rgba(255,215,0,0.5); }
-    .dpad-up    { top: 0; left: 40px; }
-    .dpad-down  { bottom: 0; left: 40px; }
-    .dpad-left  { top: 40px; left: 0; }
-    .dpad-right { top: 40px; right: 0; }
-    .action-btn {
-      width: 60px; height: 60px;
-      background: rgba(46,139,87,0.4);
-      border: 2px solid rgba(255,215,0,0.5);
-      border-radius: 50%;
-      color: rgba(255,255,255,0.9);
-      font-size: 14px; font-weight: bold;
-      font-family: 'Courier New', monospace;
-      pointer-events: auto;
-      touch-action: none;
-    }
-    .action-btn:active { background: rgba(255,215,0,0.5); }
-  </style>
-</head>
-<body>
-  <div id="game-container"></div>
-  <div id="touch-controls">
-    <div class="dpad">
-      <div class="dpad-btn dpad-up" data-dir="up">▲</div>
-      <div class="dpad-btn dpad-down" data-dir="down">▼</div>
-      <div class="dpad-btn dpad-left" data-dir="left">◄</div>
-      <div class="dpad-btn dpad-right" data-dir="right">►</div>
-    </div>
-    <button class="action-btn" id="btn-action">A</button>
-  </div>
-  <script>
-    // Global touch state readable by Phaser
-    window.touchDir = { up:false, down:false, left:false, right:false };
-    window.touchAction = false;
-    window.touchActionJust = false;
-
-    document.querySelectorAll('.dpad-btn').forEach(btn => {
-      const dir = btn.dataset.dir;
-      btn.addEventListener('touchstart', e => { e.preventDefault(); window.touchDir[dir] = true; }, {passive:false});
-      btn.addEventListener('touchend',   e => { e.preventDefault(); window.touchDir[dir] = false; }, {passive:false});
-      btn.addEventListener('touchcancel',e => { window.touchDir[dir] = false; }, {passive:false});
-    });
-    const ab = document.getElementById('btn-action');
-    ab.addEventListener('touchstart', e => { e.preventDefault(); window.touchAction = true; window.touchActionJust = true; }, {passive:false});
-    ab.addEventListener('touchend',   e => { e.preventDefault(); window.touchAction = false; }, {passive:false});
-    ab.addEventListener('touchcancel',e => { window.touchAction = false; }, {passive:false});
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
-  <script src="js/main.js"></script>
-</body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#091924">
+<title>The Journey · Green Mountain Fog</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at center,#183c40,#081623 80%);color:#fff6d7;font: bold 14px ui-monospace,monospace;display:grid;grid-template-rows:auto 1fr auto;height:100vh;height:100dvh;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+header,footer{display:flex;align-items:center;justify-content:space-between;width:min(100%,950px);margin:auto}
+a,button{color:inherit;font:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
+header>*{padding:14px 6px}
+header button{background:none;border:none}
+#status{color:#98d6bd;font-size:12px;text-align:center}
+#game-container{position:relative;min-height:0;min-width:0;overflow:hidden;width:100%;height:100%}
+canvas{display:block;image-rendering:pixelated;touch-action:none;outline:1px solid #568279;box-shadow:0 0 24px #020d19}
+footer{justify-content:center;color:#aad2c7;padding:14px 0;font-size:13px}
+#pad,#action{display:none}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:760px){
+footer{justify-content:space-between;padding:10px 4vw 18px;touch-action:none}
+footer span{display:none}
+#pad{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:clamp(138px,21vh,184px);aspect-ratio:1;touch-action:none}
+#pad b,#action{display:grid;place-items:center;border:1px solid #639a96;border-radius:25%;background:linear-gradient(#325967,#183744);box-shadow:0 4px #06101d;touch-action:none;font-size:22px;color:#d9f3de}
+#pad b:nth-child(1){grid-area:1/2}
+#pad b:nth-child(2){grid-area:2/1}
+#pad b:nth-child(3){grid-area:2/3}
+#pad b:nth-child(4){grid-area:3/2}
+#action{width:80px;height:80px;border-radius:50%;background:linear-gradient(#ffdf8f,#e19a50);border-color:#fff0b1;color:#35232b;font-size:30px}
+#pad b.on,#action:active{background:#fff2ba;color:#182534;transform:translateY(3px)}
+}
+@media(orientation:landscape) and (max-height:540px) and (any-pointer:coarse){
+body{grid-template-columns:144px 1fr 102px;grid-template-rows:auto 1fr}
+header{grid-column:1/4}
+header>*{padding:10px}
+#game-container{grid-column:2;grid-row:2}
+footer{display:contents}
+#pad{grid-area:2/1;align-self:center;width:138px}
+#action{grid-area:2/3;place-self:center}
+}
+</style>
+<header><a href="/">‹ Home</a><small id="status">Local save</small><button id="reset">New game</button></header>
+<div id="game-container"></div>
+<footer>
+<div id="pad" aria-label="Movement pad"><b data-d="up">▲</b><b data-d="left">◀</b><b data-d="right">▶</b><b data-d="down">▼</b></div>
+<span>Arrows to move · Space or Enter to interact</span>
+<button id="action" aria-label="Start, interact or advance dialogue">A</button>
+</footer>
+<script>
+const pad=document.querySelector('#pad'), actionButton=document.querySelector('#action');
+window.touchDir={};
+window.touchActionJust=false;
+let finger=null;
+function steer(e){
+  if(e.pointerId!==finger)return;
+  const r=pad.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+  const key=Math.max(Math.abs(x),Math.abs(y))<.095 || Math.max(Math.abs(x),Math.abs(y))>.75 ? '' :
+    Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down');
+  window.touchDir=key?{[key]:true}:{};
+  for(const b of pad.children)b.classList.toggle('on',b.dataset.d===key);
+}
+function releasePad(){
+  finger=null;window.touchDir={};
+  for(const b of pad.children)b.classList.remove('on');
+}
+pad.onpointerdown=e=>{
+  if(finger!==null)return;
+  e.preventDefault();finger=e.pointerId;pad.setPointerCapture(finger);steer(e);
+};
+pad.onpointermove=steer;
+pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===finger)releasePad()};
+actionButton.onpointerdown=e=>{e.preventDefault();window.touchActionJust=true};
+actionButton.onclick=e=>{if(!e.detail)window.touchActionJust=true};
+function clearControls(){releasePad();window.touchActionJust=false}
+window.addEventListener('blur',clearControls);
+document.addEventListener('visibilitychange',clearControls);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+<script src="js/main.js"></script>
 </html>

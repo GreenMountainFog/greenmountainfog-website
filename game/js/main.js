@@ -11,12 +11,12 @@ const CHAR_W = 16, CHAR_H = 24; // Character sprite size (taller than tile)
 // SNES Color Palette - richer with multiple shading tones
 const C = {
   // Grass
-  grass1: 0x40c070, grass2: 0x38a860, grass3: 0x30b058, grassDk: 0x289048,
+  grass1: 0x79ac68, grass2: 0x73a564, grass3: 0x92bc70, grassDk: 0x578e58,
   // Path
-  path1: 0xd4a868, path2: 0xc89858, pathDk: 0xb08040, pathLt: 0xe0bc80,
+  path1: 0xdab077, path2: 0xd0a36b, pathDk: 0xb68d64, pathLt: 0xe9c48c,
   // Trees
   trunk1: 0x6b4020, trunk2: 0x583018, trunkLt: 0x7d5030,
-  leaf1: 0x208040, leaf2: 0x2a9850, leaf3: 0x18703a, leafLt: 0x40b868,
+  leaf1: 0x247052, leaf2: 0x38865a, leaf3: 0x185046, leafLt: 0x73b463,
   // Houses
   wall1: 0xa06030, wall2: 0x8b5028, wallLt: 0xb87040, wallLine: 0x704020,
   roof1: 0xc84030, roof2: 0xa83028, roofLt: 0xe05848, roofLine: 0x882020,
@@ -585,6 +585,7 @@ function genTextures(scene) {
 
 // ===== MAP GENERATION =====
 function makeMap() {
+  const rng=new Phaser.Math.RandomDataGenerator([String(seed)]);
   const m = [];
   for (let y = 0; y < MAP_H; y++) {
     m[y] = [];
@@ -600,14 +601,14 @@ function makeMap() {
   for (let x = 2; x < MAP_W-2; x++) {
     roadY[x] = ry;
     m[ry][x] = 1; m[ry-1][x] = 1;
-    if (Math.random() < 0.35) ry += (Math.random() < 0.5 ? 1 : -1);
+    if (rng.frac() < 0.35) ry += (rng.frac() < 0.5 ? 1 : -1);
     ry = Math.max(8, Math.min(MAP_H-8, ry));
   }
   // Winding vertical road
   let rx = 15;
   for (let y = 3; y < MAP_H-3; y++) {
     m[y][rx] = 1; m[y][rx+1] = 1;
-    if (Math.random() < 0.35) rx += (Math.random() < 0.5 ? 1 : -1);
+    if (rng.frac() < 0.35) rx += (rng.frac() < 0.5 ? 1 : -1);
     rx = Math.max(6, Math.min(MAP_W-6, rx));
   }
 
@@ -615,7 +616,7 @@ function makeMap() {
     let cx = sx, cy = sy;
     while (cx !== ex || cy !== ey) {
       m[cy][cx] = 1;
-      if (Math.random() < 0.6) cx += (ex > cx ? 1 : ex < cx ? -1 : 0);
+      if (rng.frac() < 0.6) cx += (ex > cx ? 1 : ex < cx ? -1 : 0);
       else cy += (ey > cy ? 1 : ey < cy ? -1 : 0);
       cx = Math.max(2, Math.min(MAP_W-3, cx));
       cy = Math.max(2, Math.min(MAP_H-3, cy));
@@ -649,11 +650,13 @@ function makeMap() {
   // Scatter trees and rocks
   for (let y=3; y<MAP_H-3; y++) for (let x=3; x<MAP_W-3; x++) {
     if (m[y][x] === 0) {
-      const r = Math.random();
+      const r = rng.frac();
       if (r < 0.18) m[y][x] = 2;
       else if (r < 0.22) m[y][x] = 3;
     }
   }
+  // Keep both front steps clear.
+  m[9][8]=1; m[23][22]=1;
   return m;
 }
 
@@ -670,110 +673,124 @@ const STATE = {
   playerMP: 15, playerMaxMP: 15,
 };
 
+const saveKey='gmf.journey.v1';
+const notice=document.getElementById('status');
+let seed=Date.now(), checkpoint=null, activeRoom=null, previous='', resetting=false;
+try {
+  const s=JSON.parse(localStorage.getItem(saveKey));
+  if(s && Number.isSafeInteger(s.seed) && [0,1,2].includes(s.house) &&
+      Object.keys(STATE.items).every(k=>typeof s.items?.[k]==='boolean') &&
+      typeof s.quest==='boolean' && Number.isFinite(s.x)&&Number.isFinite(s.y)&&
+      s.x>0 && s.x<480 && s.y>0 && s.y<480){
+    seed=s.seed;
+    for(const k of Object.keys(STATE.items)) STATE.items[k]=s.items[k];
+    STATE.itemCount=Object.values(STATE.items).filter(Boolean).length;
+    STATE.questStarted=s.quest && STATE.itemCount===3;
+    STATE.inHouse=!!s.house; STATE.currentHouse=s.house;
+    checkpoint=s;
+    notice.textContent='Save found · '+STATE.itemCount+'/3';
+  }
+} catch { notice.textContent='Save unavailable'; }
+function saveProgress(){
+  if(!activeRoom || resetting || STATE.combatActive)return;
+  const {player,houseNum=0,facing}=activeRoom;
+  const data=JSON.stringify({seed,items:STATE.items,quest:STATE.questStarted,house:houseNum,
+    x:Math.round(player.x),y:Math.round(player.y),facing});
+  if(data===previous)return;
+  try{
+    localStorage.setItem(saveKey,data);
+    previous=data;
+    notice.textContent='Saved on device';
+  }catch{notice.textContent='Cannot save';}
+}
+function trackRoom(scene){
+  activeRoom=scene;
+  if(checkpoint){
+    const {x,y,facing}=checkpoint;
+    if(scene.houseNum ? (x>=142&&x<=242&&y>=80&&y<=166) : (x>=32&&x<=448&&y>=24&&y<=448))
+      scene.player.body.reset(x,y);
+    if(['up','down','left','right'].includes(facing))scene.facing=facing;
+    checkpoint=null;
+  }
+  scene.events.once('shutdown',()=>{if(activeRoom===scene) activeRoom=null});
+  scene.time.addEvent({delay:700,loop:true,callback:saveProgress});
+  saveProgress();
+}
+window.addEventListener('pagehide',saveProgress);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress()});
+document.getElementById('reset').onclick=function(){
+  this.blur();
+  if(!confirm('Start a new journey? This erases your progress in this browser.'))return;
+  try{localStorage.removeItem(saveKey)}catch{notice.textContent='Reset failed';return}
+  resetting=true;
+  location.reload();
+};
+
 // ===== BOOT SCENE (SNES Title Screen) =====
 class BootScene extends Phaser.Scene {
   constructor() { super('BootScene'); }
   create() {
     genTextures(this);
-    const cx = GAME_W/2, cy = GAME_H/2;
-
-    // Rich gradient sky
-    const bg = this.add.graphics();
-    for (let y = 0; y < GAME_H; y++) {
-      const t = y / GAME_H;
-      const r = Math.floor(8 + t * 20);
-      const gg = Math.floor(12 + t * 40);
-      const b = Math.floor(40 + t * 50);
-      bg.fillStyle((r << 16) | (gg << 8) | b, 1);
-      bg.fillRect(0, y, GAME_W, 1);
-    }
-
-    // Distant mountains (3 layers for parallax feel)
-    const mtn = this.add.graphics();
-    // Far mountains
-    mtn.fillStyle(0x182838, 1);
-    for (let x = 0; x < GAME_W; x++) {
-      const h = Math.sin(x*0.015)*40 + Math.sin(x*0.04)*20 + Math.cos(x*0.025)*15;
-      mtn.fillRect(x, 120 - h, 1, h + 136);
-    }
-    // Mid mountains
-    mtn.fillStyle(0x1a3820, 1);
-    for (let x = 0; x < GAME_W; x++) {
-      const h = Math.sin(x*0.025+0.5)*30 + Math.sin(x*0.06+1)*18 + Math.cos(x*0.035)*12;
-      mtn.fillRect(x, 145 - h, 1, h + 111);
-    }
-    // Near forest
-    mtn.fillStyle(0x122a10, 1);
-    for (let x = 0; x < GAME_W; x += 6) {
-      const h = 25 + Math.sin(x*0.08)*12 + Math.random()*10;
-      for (let ty = 0; ty < h; ty++) {
-        const w = Math.floor((ty/h)*5)+1;
-        mtn.fillRect(x+3-w, 185-h+ty, w*2, 1);
+    const cx=192, sky=this.add.graphics();
+    const rng=new Phaser.Math.RandomDataGenerator(['evergreen']);
+    const stops=[[0,0x0d1839],[60,0x454577],[104,0xde8280],[133,0xffcd89],[256,0x0b1b31]];
+    for(let i=1;i<stops.length;i++){
+      const [a,c]=stops[i-1],[b,d]=stops[i];
+      for(let y=a;y<b;y++){
+        const t=(y-a)/(b-a);
+        const mix=k=>Math.round(((c>>k)&255)*(1-t)+((d>>k)&255)*t);
+        sky.fillStyle(mix(16)<<16|mix(8)<<8|mix(0)).fillRect(0,y,384,1);
       }
     }
-    // Ground
-    mtn.fillStyle(0x122a10, 1);
-    mtn.fillRect(0, 185, GAME_W, 71);
-
-    // Stars with twinkle
-    for (let i = 0; i < 50; i++) {
-      const sx = Math.random()*GAME_W, sy = Math.random()*110;
-      const star = this.add.graphics();
-      star.fillStyle(0xffffff, 0.6 + Math.random()*0.4);
-      const sz = Math.random() < 0.2 ? 2 : 1;
-      star.fillRect(sx, sy, sz, sz);
-      if (sz === 2) { star.fillRect(sx-1, sy, 1, sz, 0xffffff); star.fillRect(sx+2, sy, 1, sz); }
-      this.tweens.add({ targets: star, alpha: 0.2, duration: 800+Math.random()*1200, yoyo:true, repeat:-1, delay: Math.random()*1000 });
+    for(let i=0;i<84;i++)sky.fillStyle(0xffefca,rng.frac()).fillRect(rng.between(0,383),rng.between(0,75),1,1);
+    for(let r=32;r>14;r-=5)sky.fillStyle(0xffdbac,.08).fillCircle(288,103,r);
+    sky.fillStyle(0xffedb5).fillCircle(288,103,15);
+    for(let i=0;i<28;i++)sky.fillStyle(0xffccad,.34).fillRect(rng.between(0,380),rng.between(81,119),rng.between(6,48),1);
+    [0x925979,0x534468,0x273955,0x123340].forEach((color,j)=>{
+      sky.fillStyle(color);
+      for(let x=0;x<384;x++){
+        const y=128+12*j-35*Math.abs(x-212)/212+11*Math.sin(x*.033+j*4)+4*Math.sin(x*.092+j)+rng.between(0,j+1);
+        sky.fillRect(x,Math.floor(y),1,180);
+      }
+    });
+    sky.fillStyle(0x284961).fillRect(0,166,384,90);
+    for(let i=0;i<480;i++){
+      const x=rng.between(0,384),y=rng.between(166,254);
+      sky.fillStyle(Math.abs(x-284)<rng.between(3,26)?0xffba89:0x94bec1,rng.frac()*.62).fillRect(x,y,rng.between(2,15),1);
     }
-
-    // Moon with glow
-    const moon = this.add.graphics();
-    moon.fillStyle(0x304060, 0.15);
-    moon.fillCircle(300, 40, 22); // glow
-    moon.fillStyle(0xffeeaa, 1);
-    moon.fillCircle(300, 40, 14);
-    moon.fillStyle(0xfff8cc, 1);
-    moon.fillCircle(298, 38, 11);
-    moon.fillStyle(0x0a1430, 1);
-    moon.fillCircle(306, 36, 12); // crescent shadow
-
-    // Title with shadow effect
-    this.add.text(cx, 40, 'GREENMOUNTAINFOG', {
-      fontFamily: 'Courier New', fontSize: '18px', color: '#000000',
-      stroke: '#000000', strokeThickness: 4
-    }).setOrigin(0.5).setAlpha(0.5);
-    this.add.text(cx, 39, 'GREENMOUNTAINFOG', {
-      fontFamily: 'Courier New', fontSize: '18px', color: '#f0c840',
-      stroke: '#805020', strokeThickness: 3
-    }).setOrigin(0.5);
-
-    this.add.text(cx, 64, '~ The Journey ~', {
-      fontFamily: 'Courier New', fontSize: '22px', color: '#000000',
-      stroke: '#000000', strokeThickness: 4
-    }).setOrigin(0.5).setAlpha(0.4);
-    this.add.text(cx, 63, '~ The Journey ~', {
-      fontFamily: 'Courier New', fontSize: '22px', color: '#ffffff',
-      stroke: '#304080', strokeThickness: 3
-    }).setOrigin(0.5);
-
-    // Subtitle
-    this.add.text(cx, 88, 'A 16-Bit Adventure', {
-      fontFamily: 'Courier New', fontSize: '9px', color: '#90a8c0'
-    }).setOrigin(0.5);
-
-    // Blinking start text
-    const start = this.add.text(cx, 200, '- PRESS START -', {
-      fontFamily: 'Courier New', fontSize: '11px', color: '#ffffff',
-      stroke: '#000000', strokeThickness: 2
-    }).setOrigin(0.5);
-    this.tweens.add({ targets: start, alpha: 0, duration: 600, yoyo:true, repeat:-1 });
-
-    // Copyright-ish
-    this.add.text(cx, 225, '© 2026 GreenMountainFog', {
-      fontFamily: 'Courier New', fontSize: '7px', color: '#506070'
-    }).setOrigin(0.5);
-
-    const go = () => this.scene.start('OverworldScene');
+    function pine(x,y,h,col){
+      sky.fillStyle(col).fillRect(x-1,y-h,3,h);
+      for(let i=0;i<4;i++)for(let k=0;k<h*.38;k++){
+        const w=Math.floor(k*(.32+i*.08));
+        sky.fillRect(x-w,Math.floor(y-h+i*h*.18+k),2*w+1,1);
+      }
+    }
+    for(let x=0;x<384;x++){
+      const y=Math.round(183+48*Math.sin(x*.012)+6*Math.sin(x*.04)+x*.13);
+      sky.fillStyle(0x0a1c2c).fillRect(x,y,1,100);
+      if(x%6===0 && (x<99||x>315))pine(x,y+4,rng.between(20,39)+Math.max(0,52-Math.min(x,384-x)),0x0a1c2c);
+    }
+    sky.fillStyle(0x091827).fillRect(0,237,384,19);
+    sky.fillStyle(0x0a1c2c).fillTriangle(38,195,124,213,124,246).fillRect(60,214,64,32);
+    this.add.image(102,191,'player_right').setScale(2);
+    for(let i=0;i<21;i++){
+      const mote=this.add.rectangle(rng.between(6,378),rng.between(145,239),2,2,0xffdf87);
+      this.tweens.add({targets:mote,y:'-=12',alpha:0,duration:rng.between(1150,3100),yoyo:true,repeat:-1});
+    }
+    const label=(y,t,size,color)=>this.add.text(cx,y,t,{fontFamily:'monospace',fontStyle:'bold',fontSize:size+'px',color}).setOrigin(.5);
+    label(24,'G R E E N   M O U N T A I N   F O G',8,'#ffdfaa');
+    label(53,'THE JOURNEY',28,'#2a2045');
+    label(50,'THE JOURNEY',28,'#fff4d3');
+    sky.fillStyle(0x081829,.96).fillRoundedRect(125,193,134,32,6);
+    sky.lineStyle(1,0xfcd18a).strokeRoundedRect(126,194,132,30,5);
+    label(209,checkpoint?'▶  CONTINUE':'▶  BEGIN',15,'#ffdd96');
+    label(245,checkpoint?(checkpoint.house?'Village cabin':'Evergreen Village')+'  ·  '+STATE.itemCount+'/3 relics':'Tap the screen or press Enter',10,'#bee0da');
+    const go=()=>{
+      window.touchActionJust=false;
+      if(STATE.inHouse)this.scene.start('HouseScene',{houseNum:STATE.currentHouse});
+      else this.scene.start('OverworldScene');
+    };
+    this.events.on('update',()=>{if(window.touchActionJust)go()});
     this.input.keyboard.on('keydown-ENTER', go);
     this.input.keyboard.on('keydown-SPACE', go);
     this.input.on('pointerdown', go);
@@ -810,6 +827,24 @@ class OverworldScene extends Phaser.Scene {
       }
     }
 
+    const detail=this.add.graphics().setDepth(1);
+    const flora=new Phaser.Math.RandomDataGenerator(['flowers'+seed]);
+    for(let y=1;y<29;y++)for(let x=1;x<29;x++){
+      const tile=this.mapData[y][x],u=x*TILE,v=y*TILE;
+      if([2,3,20,21,11,13].includes(tile))
+        detail.fillStyle(0x133a43,.25).fillEllipse(u+10,v+15,16,5);
+      if(tile===0 && flora.frac()<.16){
+        for(let i=0;i<3;i++){
+          const a=u+flora.between(2,13),b=v+flora.between(1,11);
+          detail.fillStyle(0x356952).fillRect(a,b+1,1,3);
+          detail.fillStyle(i===1?0xffae80:0xffedaa).fillRect(a-1,b,3,2);
+        }
+      }
+      if(tile===13){
+        detail.fillStyle(0xffca65,.19).fillCircle(u+8,v+8,10);
+        detail.fillStyle(0xffe59c,.8).fillRect(u+5,v+5,2,5).fillRect(u+9,v+5,2,5);
+      }
+    }
     // Professor NPC
     for (let y=0;y<MAP_H;y++) for(let x=0;x<MAP_W;x++) {
       if (this.mapData[y][x]===30) {
@@ -868,7 +903,7 @@ class OverworldScene extends Phaser.Scene {
 
     // Camera - zoomed in close (SNES feel)
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
-    this.cameras.main.setZoom(2.5);
+    this.cameras.main.setZoom(2);
     this.cameras.main.setBounds(0, 0, MAP_W*TILE, MAP_H*TILE);
     this.physics.world.setBounds(0, 0, MAP_W*TILE, MAP_H*TILE);
 
@@ -881,9 +916,15 @@ class OverworldScene extends Phaser.Scene {
     this.ui = this.scene.get('UIScene');
     this.actionCooldown = 0;
 
-    if (!STATE.questStarted) {
-      this.time.delayedCall(500, () => {
-        this.ui.showMessage('Welcome to Evergreen Village! Explore and find the 3 hidden items: a Sword, a Shield, and a Map.');
+    const firstVisit=!checkpoint && !previous && !STATE.questStarted;
+    trackRoom(this);
+    if (firstVisit) {
+      this.time.delayedCall(100, () => {
+        this.ui.showMessageSequence([
+          'At dusk, a rider brings you a torn letter. You know the handwriting. It belongs to Elara.',
+          '“I left my sword in the northwest cabin. Find the shield and map before you follow me. Watch for a glint of light.”',
+          matchMedia('(any-pointer: coarse)').matches ? 'Slide your thumb across the arrows to walk. Tap A near a chest, a sparkle or a villager.' : 'Move with the arrow keys. Face a chest, a sparkle or a villager and press Space.'
+        ]);
       });
     }
   }
@@ -944,13 +985,13 @@ class OverworldScene extends Phaser.Scene {
 
     if (tile===12) { this.enterHouse(tileX<=15?1:2); return; }
     if (tile===20 && !STATE.items.map) {
-      STATE.items.map=true; STATE.itemCount++;
+      STATE.items.map=true; STATE.itemCount++; saveProgress();
       this.ui.showMessage('You found the MAP hidden in the tree! It shows a path through the Dark Woods...');
       if(this.sparkles.map) this.sparkles.map.destroy();
       this.mapData[tileY][tileX]=2; this.checkAllItems(); return;
     }
     if (tile===21 && !STATE.items.shield) {
-      STATE.items.shield=true; STATE.itemCount++;
+      STATE.items.shield=true; STATE.itemCount++; saveProgress();
       this.ui.showMessage('You found the SHIELD under the rock! Ancient runes glow along its rim.');
       if(this.sparkles.shield) this.sparkles.shield.destroy();
       this.mapData[tileY][tileX]=3; this.checkAllItems(); return;
@@ -968,7 +1009,7 @@ class OverworldScene extends Phaser.Scene {
     if (STATE.itemCount<3) {
       this.ui.showMessage('Professor Elm: "Hello, adventurer! Our village hides three ancient relics. Find them all and return to me!"');
     } else if (!STATE.questStarted) {
-      STATE.questStarted=true;
+      STATE.questStarted=true; saveProgress();
       this.ui.showMessageSequence([
         'Professor Elm: "Incredible! You found all three relics!"',
         '"I must ask a great favor of you..."',
@@ -997,6 +1038,7 @@ class OverworldScene extends Phaser.Scene {
 class HouseScene extends Phaser.Scene {
   constructor() { super('HouseScene'); }
   create(data) {
+    this.chest=null;
     this.houseNum = data.houseNum||1;
     const W=8, H=7; // room size in tiles
     // Center the room in the game world
@@ -1081,7 +1123,9 @@ class HouseScene extends Phaser.Scene {
     this.scene.launch('UIScene');
     this.ui=this.scene.get('UIScene');
 
-    this.time.delayedCall(300, ()=>{
+    const resuming=!!checkpoint;
+    trackRoom(this);
+    if(!resuming)this.time.delayedCall(300, ()=>{
       if(this.houseNum===1&&!STATE.items.sword) this.ui.showMessage('A dusty cabin. A wooden chest sits in the corner...');
       else if(this.houseNum===2) this.ui.showMessage('A cozy cottage. Warm light fills the room.');
       else this.ui.showMessage('You entered the cabin.');
@@ -1108,7 +1152,7 @@ class HouseScene extends Phaser.Scene {
     if(act&&this.actionCooldown<=0){
       window.touchActionJust=false; this.actionCooldown=300;
       if(this.chest&&Phaser.Math.Distance.Between(this.player.x,this.player.y,this.chest.x,this.chest.y)<TILE*1.5){
-        STATE.items.sword=true; STATE.itemCount++;
+        STATE.items.sword=true; STATE.itemCount++; saveProgress();
         this.chest.destroy(); this.chest=null;
         this.ui.showMessage('You found the SWORD! Its blade shines with a faint blue light.');
         if(STATE.itemCount===3) this.time.delayedCall(2000,()=>this.ui.showMessage('All 3 relics found! Go talk to the Professor!'));
@@ -1123,7 +1167,7 @@ class UIScene extends Phaser.Scene {
   create() {
     this.textBox = this.add.graphics().setVisible(false).setScrollFactor(0).setDepth(100);
     this.msgText = this.add.text(16, GAME_H-58, '', {
-      fontFamily:'Courier New', fontSize:'9px', color:'#e8e8f0',
+      fontFamily:'Courier New', fontSize:'11px', color:'#fff4de',
       wordWrap:{width:GAME_W-32}, lineSpacing:3
     }).setScrollFactor(0).setDepth(101).setVisible(false);
 
@@ -1140,11 +1184,13 @@ class UIScene extends Phaser.Scene {
       stroke:'#000000', strokeThickness:2
     }).setScrollFactor(0).setDepth(90);
 
+    this.goal=this.add.text(GAME_W-6,4,'',{fontFamily:'monospace',fontSize:'10px',backgroundColor:'#102539',padding:{x:4,y:3},color:'#ffedb4'}).setOrigin(1,0);
     this.messageQueue=[]; this.currentMessage='';
     this.displayedChars=0; this.charTimer=0; this.messageComplete=false;
   }
 
   update(time,delta) {
+    this.goal.setText(STATE.questStarted?'Find Elara':STATE.itemCount===3?'Speak to Elm':!STATE.items.sword?(STATE.inHouse && STATE.currentHouse===1?'Find the chest':'Sword · NW cabin'):!STATE.items.shield?'Shield · NE rock':'Map · SW tree');
     const inv=[];
     if(STATE.items.sword) inv.push('⚔ Sword');
     if(STATE.items.shield) inv.push('🛡 Shield');
@@ -1161,13 +1207,17 @@ class UIScene extends Phaser.Scene {
         }
       }
     }
-    if(STATE.showingMessage&&this.messageComplete){
+    if(STATE.showingMessage){
       const act=window.touchActionJust||
         Phaser.Input.Keyboard.JustDown(this.input.keyboard.addKey('SPACE'))||
         Phaser.Input.Keyboard.JustDown(this.input.keyboard.addKey('ENTER'));
       if(act){
         window.touchActionJust=false;
-        if(this.messageQueue.length>0) this.showNextMessage();
+        if(!this.messageComplete){
+          this.msgText.setText(this.currentMessage);
+          this.messageComplete=true;
+          this.promptText.setVisible(true);
+        } else if(this.messageQueue.length>0) this.showNextMessage();
         else this.hideMessage();
       }
     }
@@ -1500,3 +1550,5 @@ const config = {
 };
 
 const game = new Phaser.Game(config);
+new ResizeObserver(()=>game.scale?.canvas && game.scale.refresh()).observe(document.getElementById('game-container'));
+
