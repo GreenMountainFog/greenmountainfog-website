@@ -579,6 +579,249 @@ const STATE = {
   playerMP: 15, playerMaxMP: 15,
 };
 
+const el=id=>document.getElementById(id);
+const panel=el('panel');
+panel.oncancel=e=>{if(!bagPaused)e.preventDefault()};
+const classes=[
+ {name:'Warden',hp:120,weapon:0,skill:'Cleave',desc:'Heavy sword • Sweep nearby enemies and block hits for two seconds.',color:0xffbc70},
+ {name:'Ranger',hp:90,weapon:1,skill:'Volley',desc:'Longbow • Fire a fan of piercing arrows while running.',color:0x92efd1},
+ {name:'Mystic',hp:80,weapon:2,skill:'Frost',desc:'Rune staff • Freeze enemies in a wide circle and shatter their guard.',color:0xb7c2ff}
+];
+const catalog=[
+ ['Iron blade','Sword',15,0],['Ash bow','Bow',10,0],['Rowan staff','Staff',13,0],
+ ['Elara’s edge','Sword',24,2],['Pine guard','Armor',3,1],['Trail stone','Charm',3,1],
+ ['Hawkeye','Bow',17,2],['Moon branch','Staff',22,2],['Night mail','Armor',5,2],
+ ['Sun shard','Charm',7,2],['Dawnbreaker','Sword',32,3],['Starstring','Bow',24,3],['Dawnlight','Staff',30,3]
+].map(([name,type,power,rank],id)=>({id,name,type,power,rank,slot:type==='Armor'?1:type==='Charm'?2:0}));
+const grades=['Common','Enchanted','Rare','Legendary'],hues=['#c1d4d5','#82e2c0','#b8afff','#ffcc71'];
+const hero={job:-1,gear:[],bag:[],potions:3,kills:0,level:1,xp:0,hunt:0,wounds:{}};
+const profession=()=>classes[hero.job];
+const power=()=>catalog[hero.gear[0]].power+(catalog[hero.gear[2]]?.power||0);
+const defense=()=>catalog[hero.gear[1]]?.power||0;
+function loadHero(s){
+ const h=s.hero;
+ if(!h||!Number.isInteger(h.job)||!classes[h.job]||!Array.isArray(h.gear)||h.gear.length!==3||
+    !Array.isArray(h.bag)||h.bag.length>12||!h.gear.every((id,i)=>i&&id===null||catalog[id]?.slot===i)||
+    !h.bag.every(id=>Number.isInteger(id)&&catalog[id]))return;
+ Object.assign(hero,{job:h.job,gear:h.gear,bag:h.bag,potions:Phaser.Math.Clamp(h.potions|0,0,9),kills:h.kills&63,level:Phaser.Math.Clamp(h.level|0,1,100),xp:Math.max(0,h.xp|0),hunt:Math.max(0,h.hunt|0),wounds:h.wounds||{}});
+ STATE.playerMaxHP=stats().hp;
+ STATE.playerHP=Phaser.Math.Clamp(s.hp|0,1,STATE.playerMaxHP);
+}
+function loot(id){
+ if(hero.bag.includes(id)||hero.gear.includes(id))return;
+ hero.bag.push(id);
+ el('bag').textContent='Bag +';
+}
+function beginJob(n){
+ hero.job=n;hero.gear=[n,null,null];
+ STATE.playerHP=STATE.playerMaxHP=stats().hp;
+ if(STATE.items.sword)loot(3);
+ if(STATE.items.shield)loot(4);
+ if(STATE.items.map)loot(5);
+}
+function choose(go){
+ if(panel.open)return;
+ clearControls();
+ panel.innerHTML='<small>EVERGREEN  /  CHARACTER</small><h1 id="heading">Choose your class</h1><p>'+(checkpoint?'Your village progress carries over. ':'')+'All classes can equip any weapon.</p>';
+ classes.forEach((c,i)=>{
+   const b=document.createElement('button');b.className='choice';
+   const img=game.textures.get(heroKey(i,'down')).getSourceImage().toDataURL();
+   b.innerHTML='<img alt="" src="'+img+'"><span><strong>'+c.name+'</strong> · '+c.hp+' HP · '+c.skill+'<br>'+c.desc+'</span>';
+   b.onclick=()=>{beginJob(i);panel.close();go()};
+   panel.append(b);
+ });
+ panel.showModal();
+}
+function heroKey(i,d){return 'role'+i+'_'+d}
+function outfit(scene){
+ for(let i=0;i<3;i++)for(const d of ['up','down','left','right'])for(const f of ['','_1','_2','_3']){
+   const tex=scene.textures.createCanvas(heroKey(i,d+f),16,24),ctx=tex.context;
+   ctx.drawImage(scene.textures.get('player_'+d+f).getSourceImage(),0,0);
+   const frame=ctx.getImageData(0,0,16,24),data=frame.data;
+   for(let k=0;k<data.length;k+=4)if(data[k+1]>data[k]+35&&data[k+1]>data[k+2]){
+     const v=data[k+1]>140;
+     const rgb=[[v?218:126,v?147:76,v?76:54],[v?90:28,v?207:115,v?159:98],[v?168:85,v?156:75,v?255:146]][i];
+     data.set(rgb,k);
+   }
+   ctx.putImageData(frame,0,0);
+   const y=f==='_1'||f==='_3'?0:1;
+   if(i===0){ctx.fillStyle='#9eb5bf';ctx.fillRect(2,y+2,11,2);ctx.fillStyle='#ffe099';ctx.fillRect(6,y,3,4)}
+   if(i===2){ctx.fillStyle='#7860c2';ctx.fillRect(5,y,5,3);ctx.fillStyle='#b7f4ff';ctx.fillRect(7,y+2,2,2)}
+   tex.refresh();
+ }
+}
+function itemIcon(item){
+ if(item.icon)return item.icon;
+ const cvs=document.createElement('canvas');cvs.width=cvs.height=20;
+ const c=cvs.getContext('2d'),gold='#ffc874',t=hues[item.rank];
+ const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ if(item.type==='Sword'){
+   for(let i=0;i<11;i++){r(6+i,12-i,3,2,t);r(6+i,12-i,1,1,'white')}
+   for(let i=0;i<4;i++)r(2+i,16-i,2,2,'#ab6946');
+   for(let i=0;i<7;i++)r(3+i,10+i,2,2,gold);
+ }else if(item.type==='Bow'){
+   for(let i=0;i<18;i++){r(6+Math.round(Math.sin(i/17*Math.PI)*8),1+i,2,1,t);r(6,1+i,1,1,'#ecd7aa')}
+   r(2,9,16,1,gold);r(16,8,1,3,gold);
+ }else if(item.type==='Staff'){
+   for(let i=0;i<13;i++)r(3+i,17-i,2,2,gold);r(11,2,7,6,t);r(13,3,3,2,'white');
+ }else if(item.type==='Armor'){
+   r(2,4,16,6,t);r(5,8,10,9,t);r(8,4,4,3,'#15283a');r(5,13,10,2,gold);r(9,8,2,4,'white');
+ }else{
+   for(let i=-6;i<=6;i++)r(4+Math.abs(i),10+i,13-2*Math.abs(i),1,t);
+   r(9,7,2,5,'white');r(7,9,6,1,'white');
+ }
+ item.icon=cvs.toDataURL();return item.icon;
+}
+function inventory(selected=hero.bag[0]??hero.gear[0]){
+ if(!activeRoom)return;
+ if(!panel.open){
+   clearControls();held.clear();saveProgress();bagPaused=true;game.loop.sleep();panel.showModal();
+ }
+ el('bag').textContent='Bag';
+ const item=catalog[selected],worn=hero.gear.includes(selected),old=catalog[hero.gear[item.slot]];
+ const stat=['attack','armor','bonus damage'][item.slot];
+ const diff=item.slot?item.power-(old?.power||0):item.power+(catalog[hero.gear[2]]?.power||0)+Math.round(({Sword:stats().strength,Bow:stats().dexterity,Staff:stats().magic})[item.type]*1.4)-damage();
+ panel.innerHTML='<div class="row"><h1 id="heading">'+profession().name+'</h1><button id="back">Close ×</button></div>'+
+ '<p>'+STATE.playerHP+'/'+STATE.playerMaxHP+' HP · '+damage()+' attack · '+defense()+' armor<br>Lv '+hero.level+' · '+(hero.level===100?'MAX':hero.xp+'/'+xpNeeded(hero.level)+' XP')+'<br>STR '+stats().strength+' · DEX '+stats().dexterity+' · MAG '+stats().magic+'</p><small>EQUIPPED</small><div id="gear"></div>'+
+ '<small>BACKPACK</small><div id="pack"></div><div id="details"><p><strong style="color:'+hues[item.rank]+'">'+item.name+'</strong> · '+grades[item.rank]+' '+item.type+
+ '<br>+'+item.power+' '+stat+(worn?' · Equipped':' · '+(diff>0?'+':'')+diff+' vs equipped')+'</p></div>'+
+ '<div class="row"><button id="drink">Heal × '+hero.potions+'</button><button id="save">Save</button><button id="equip" class="primary">'+(worn?'Unequip':'Equip')+'</button></div>';
+ const draw=(id,i,equipped)=>{
+   const g=catalog[id],btn=document.createElement('button');
+   btn.disabled=!g;
+   if(g){
+     btn.title=g.name;btn.setAttribute('aria-label',g.name);
+     btn.innerHTML='<img alt="" src="'+itemIcon(g)+'">'+(equipped?g.name:'');
+     btn.style.setProperty('--rarity',hues[g.rank]);
+     if(id===selected)btn.className='selected';
+     if(!equipped&&!g.slot)btn.style.gridRow='span 2';
+     btn.onclick=()=>inventory(id);
+   }else btn.textContent=['Weapon','Armor','Charm'][i];
+   el(equipped?'gear':'pack').append(btn);
+ };
+ hero.gear.forEach((id,i)=>draw(id,i,true));
+ const ordered=[...hero.bag].sort((a,b)=>catalog[a].slot-catalog[b].slot);
+ ordered.forEach((id,i)=>draw(id,i,false));
+ for(let i=ordered.reduce((n,id)=>n+(catalog[id].slot?1:2),0);i<18;i++)el('pack').append(document.createElement('i'));
+ el('equip').disabled=worn&&!item.slot;
+ if(el('equip').disabled)el('equip').textContent='Equipped';
+ el('equip').onclick=()=>{
+   if(worn){hero.gear[item.slot]=null;hero.bag.push(selected)}
+   else{hero.bag.splice(hero.bag.indexOf(selected),1);if(old)hero.bag.push(old.id);hero.gear[item.slot]=selected}
+   saveProgress();updateVitals();inventory(selected);
+ };
+ el('drink').disabled=!hero.potions||STATE.playerHP===STATE.playerMaxHP;
+ el('drink').onclick=()=>{heal();updateVitals();inventory(selected)};
+ el('save').onclick=()=>{previous='';saveProgress();el('save').textContent=previous?'Saved ✓':'Failed'};
+ el('back').onclick=()=>panel.close();el('back').focus({preventScroll:true});
+}
+let bagPaused=false;
+panel.onclose=()=>{clearControls();held.clear();if(bagPaused){bagPaused=false;game.loop.wake()}};
+el('bag').onclick=()=>{el('bag').blur();inventory()};
+function heal(){
+ if(!hero.potions||STATE.playerHP>=STATE.playerMaxHP)return;
+ hero.potions--;STATE.playerHP=Math.min(STATE.playerMaxHP,STATE.playerHP+Math.ceil(STATE.playerMaxHP*.55));saveProgress();
+}
+let skillRequested=false;
+const held=new Set();
+function axes(){
+ const d=window.touchDir;
+ return {up:d.up||held.has('KeyW'),down:d.down||held.has('KeyS'),left:d.left||held.has('KeyA'),right:d.right||held.has('KeyD')};
+}
+window.addEventListener('keydown',e=>{
+ if(!panel.open)return;
+ e.stopImmediatePropagation();
+ if(bagPaused&&e.code==='KeyI'&&!e.repeat)panel.close();
+ if(['ArrowDown','ArrowUp'].includes(e.code)){
+   e.preventDefault();
+   const buttons=[...panel.querySelectorAll('button:enabled')];
+   buttons[(buttons.indexOf(document.activeElement)+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();
+ }
+},true);
+window.addEventListener('keydown',e=>{
+ if(panel.open)return;
+ if(!activeRoom)return;
+ held.add(e.code);
+ if(e.repeat)return;
+ if(e.code==='KeyI')inventory();
+ if(e.code==='KeyQ')skillRequested=true;
+ if(e.code==='KeyH'){heal();updateVitals()}
+});
+window.addEventListener('keyup',e=>held.delete(e.code));
+window.addEventListener('blur',()=>{held.clear();skillRequested=false;saveProgress()});
+el('skill').onclick=()=>{el('skill').blur();skillRequested=true};
+el('heal').onclick=()=>{el('heal').blur();heal();updateVitals()};
+
+const xpNeeded=level=>18+(level-1)*6+Math.floor((level-1)**2*.16);
+function stats(){
+ const n=hero.level-1,i=hero.job;
+ return {strength:6+n+(i===0?5:0),dexterity:6+n+(i===1?5:0),magic:6+n+(i===2?5:0),hp:profession().hp+5*n};
+}
+function gain(scene,amount){
+ if(hero.level>=100)return;
+ hero.xp+=amount;
+ let levels=0;
+ while(hero.level<100&&hero.xp>=xpNeeded(hero.level)){
+   hero.xp-=xpNeeded(hero.level);hero.level++;levels++;
+ }
+ if(hero.level===100)hero.xp=0;
+ if(levels){
+   STATE.playerMaxHP=stats().hp;STATE.playerHP=STATE.playerMaxHP;
+   const p=scene.player;
+   for(let i=0;i<18;i++){
+     const a=i*Math.PI/9;
+     const spark=scene.add.rectangle(p.x,p.y,2,5,i%2?0xffdc81:0x93ffde).setDepth(18);
+     scene.tweens.add({targets:spark,x:p.x+Math.cos(a)*32,y:p.y-16+Math.sin(a)*32,alpha:0,duration:740,ease:'Cubic.easeOut',onComplete:()=>spark.destroy()});
+   }
+   const msg=el('levelup');
+   msg.innerHTML='<b>✦ LEVEL '+hero.level+' ✦</b><br>+'+levels+' STR · +'+levels+' DEX · +'+levels+' MAG · +'+levels*5+' HP';
+   msg.hidden=false;clearTimeout(msg.timer);msg.timer=setTimeout(()=>msg.hidden=true,2300);
+ }
+ updateVitals();saveProgress();
+}
+function updateVitals(){
+ if(hero.job<0)return;
+ const a=stats(),level=hero.level;
+ const label=profession().name+' · Lv '+level+'  /  '+STATE.playerHP+' HP';
+ if(el('vital').textContent!==label)el('vital').textContent=label;
+ el('life').style.width=100*STATE.playerHP/a.hp+'%';
+ el('xp').style.width=(level===100?100:100*hero.xp/xpNeeded(level))+'%';
+ el('heal').textContent='Heal '+hero.potions;
+}
+function steering(scene){
+ scene.input.on('pointerdown',pointer=>{
+   if(panel.open||!activeRoom)return;
+   if(STATE.showingMessage){window.touchActionJust=true;return}
+   const pos=scene.cameras.main.getWorldPoint(pointer.x,pointer.y);
+   if(scene.foes){
+     const foe=scene.foes.find(f=>!f.dead&&Phaser.Math.Distance.Between(pos.x,pos.y,f.x,f.y)<20);
+     if(foe){scene.target=foe;scene.walkTo=null;window.touchActionJust=true;return}
+   }
+   scene.target=null;scene.walkTo=pos;scene.stuck=0;
+ });
+}
+function drive(scene){
+ const d=axes(),p=scene.player;
+ if(Object.values(d).some(Boolean)||scene.cursors.left.isDown||scene.cursors.right.isDown||scene.cursors.up.isDown||scene.cursors.down.isDown){
+   scene.walkTo=null;scene.target=null;return d;
+ }
+ if(scene.target?.dead)scene.target=null;
+ const dest=scene.target||scene.walkTo;
+ if(!dest)return d;
+ const x=dest.x-p.x,y=dest.y-p.y;
+ if(scene.target&&Math.hypot(x,y)<range()-4)return d;
+ if(Math.abs(x)<4&&Math.abs(y)<4){scene.walkTo=null;return d}
+ if(!scene.target&&scene.markX===p.x&&scene.markY===p.y&&++scene.stuck>18){scene.walkTo=null;return d}
+ scene.markX=p.x;scene.markY=p.y;
+ return {up:y<-3,down:y>3,left:x<-3,right:x>3};
+}
+function weaponType(){return catalog[hero.gear[0]].type}
+function range(){return {Sword:44,Bow:160,Staff:132}[weaponType()]}
+function damage(){
+ const s=stats();
+ return power()+Math.round((weaponType()==='Sword'?s.strength:weaponType()==='Bow'?s.dexterity:s.magic)*1.4);
+}
+
 const saveKey='gmf.journey.v1';
 const notice=document.getElementById('status');
 let seed=Date.now(), checkpoint=null, activeRoom=null, previous='', resetting=false;
@@ -597,14 +840,16 @@ try {
       STATE.phase=s.phase;
       STATE.lights=(s.lights|0)&7;
     }
+    loadHero(s);
+    if(hero.kills&32)STATE.phase='end';
     checkpoint=s;
     notice.textContent='Save found · '+STATE.itemCount+'/3';
   }
 } catch { notice.textContent='Save unavailable'; }
 function saveProgress(){
-  if(!activeRoom || resetting || STATE.combatActive)return;
+  if(!activeRoom || resetting || hero.job<0)return;
   const {player,houseNum=0,facing}=activeRoom;
-  const data=JSON.stringify({seed,phase:STATE.phase,lights:STATE.lights,items:STATE.items,quest:STATE.questStarted,house:houseNum,
+  const data=JSON.stringify({seed,hero,hp:STATE.playerHP,phase:STATE.phase,lights:STATE.lights,items:STATE.items,quest:STATE.questStarted,house:houseNum,
     x:Math.round(player.x),y:Math.round(player.y),facing});
   if(data===previous)return;
   try{
@@ -615,6 +860,14 @@ function saveProgress(){
 }
 function trackRoom(scene){
   activeRoom=scene;
+  el('region').textContent=STATE.phase==='end'?'Homecoming':STATE.phase==='woods'?'Thornwood':scene.houseNum?'Village cabin':'Maplehollow';
+  el('guide').textContent=STATE.phase==='end'?'Hunt again to keep your gear and face stronger enemies.':STATE.phase==='woods'?'Hold ⚔ to attack and light lanterns. Move out of red circles before they fill.':scene.houseNum?'Face the chest and press A. Walk down through the door to leave.':'Follow the gold arrow. Press A to talk, open chests, or inspect a nearby object.';
+  el('bag').hidden=false;el('meters').hidden=false;
+  el('extras').hidden=STATE.phase!=='woods';
+  el('tips').textContent=STATE.phase==='woods'?'WASD or click to move · Hold Space to attack · Q skill · H heal · I bag':'WASD or click to move · Space to interact · I inventory';
+  actionButton.textContent=STATE.phase==='woods'?'⚔':'A';
+  updateVitals();scene.walkTo=null;scene.target=null;
+  if(STATE.phase!=='end')steering(scene);
   if(checkpoint){
     const {x,y,facing}=checkpoint;
     if(scene.houseNum ? (x>=142&&x<=242&&y>=80&&y<=166) : (x>=32&&x<=448&&y>=24&&y<=448))
@@ -682,34 +935,119 @@ class BootScene extends Phaser.Scene {
     }
     sky.fillStyle(0x091827).fillRect(0,237,384,19);
     sky.fillStyle(0x0a1c2c).fillTriangle(38,195,124,213,124,246).fillRect(60,214,64,32);
-    this.add.image(102,191,'player_right').setScale(2);
-    for(let i=0;i<21;i++){
-      const mote=this.add.rectangle(rng.between(6,378),rng.between(145,239),2,2,0xffdf87);
-      this.tweens.add({targets:mote,y:'-=12',alpha:0,duration:rng.between(1150,3100),yoyo:true,repeat:-1});
+    outfit(this);
+    const drawPine=worldPine;
+    freeze(this,sky,'sky').setDepth(-3);
+    // A painted strip of Evergreen moves beneath the camera. Near roofs
+    // pass faster than the skyline, with a second layer of passing clouds.
+    landscape(this,'flyover',512,820,(ctx,r)=>{
+      const dice=new Phaser.Math.RandomDataGenerator(['evergreenflight']);
+      const road=y=>248+Math.sin(y/55)*34;
+      for(let y=0;y<820;y++){
+        r(0,y,512,1,y<150?'#365363':y<420?'#39726a':'#498064');
+        r(road(y)-15,y,30,1,'#cb975d');
+        r(road(y)-10,y,20,1,'#e2b576');
+        const x=140+Math.sin(y/64)*44;
+        r(x-19,y,38,1,'#183951');r(x-16,y,32,1,'#2e7483');
+        if(y%4===0)r(x-14+dice.between(0,17),y,10,1,'#83c6bf');
+      }
+      for(let j=0;j<3800;j++){
+        const x=dice.between(0,510),y=dice.between(0,819);
+        if(Math.abs(x-road(y))>24)r(x,y,3,1,'#aad27545');
+      }
+      for(let y=22;y<820;y+=22)for(let x=0;x<512;x+=17){
+        if(Math.abs(x-road(y))>86&&Math.abs(x-140-Math.sin(y/64)*44)>24&&dice.frac()<.69)
+          drawPine(r,x+dice.between(-5,5),y,false,dice.between(0,5));
+      }
+      for(let y=60;y<807;y+=72)for(const side of [-1,1]){
+        const x=Math.round(road(y)+side*56)-20,b=y+(side===1?23:0);
+        r(x+6,b+7,44,19,'#18374680');r(x,b-6,40,25,'#633844');r(x+2,b-5,36,21,'#edba7a');
+        r(x+15,b+3,9,15,'#472e36');
+        for(const o of [5,28]){r(x+o,b+3,7,8,'#75443a');r(x+o+1,b+4,5,5,'#ffe087')}
+        r(x+28,b-23,6,16,'#683a3b');
+        for(let k=0;k<18;k++){
+          r(x+6-Math.floor(k/2),b-19+k,28+2*Math.floor(k/2),1,k%5===0?'#7b3940':side===1?'#ba5040':'#254755');
+        }
+        r(x+5,b-20,30,2,'#ffaf5f');r(x-3,b-2,46,3,'#492d39');
+        for(let i=0;i<4;i++)r(x+28-i*3,b-27-i*5,6+i*2,4,'#fff4dd60');
+      }
+    });
+    const fly=this.children.list.at(-1);
+    fly.setPosition(192,128).setOrigin(.5,0).setDepth(3);
+    const ending=this.add.container(0,0).setDepth(2);
+    const ridge=this.add.graphics();
+    for(let x=0;x<384;x++){
+      const y=Math.round(189+Math.sin(x/20)*5+Math.abs(x-189)*.17);
+      ridge.fillStyle(0x102337).fillRect(x,y,1,76);
+      ridge.fillStyle(0x456455).fillRect(x,y,1,3);
+      if(x%4===0)ridge.fillStyle(0xd1aa62).fillRect(x,y-2,1,3);
     }
-    const label=(y,t,size,color)=>this.add.text(cx,y,t,{fontFamily:'monospace',fontStyle:'bold',fontSize:size+'px',color}).setOrigin(.5);
-    label(24,'G R E E N   M O U N T A I N   F O G',8,'#ffdfaa');
-    label(53,'THE JOURNEY',28,'#2a2045');
-    label(50,'THE JOURNEY',28,'#fff4d3');
-    sky.fillStyle(0x081829,.96).fillRoundedRect(125,193,134,32,6);
-    sky.lineStyle(1,0xfcd18a).strokeRoundedRect(126,194,132,30,5);
-    label(209,checkpoint?'▶  CONTINUE':'▶  BEGIN',15,'#ffdd96');
-    label(245,checkpoint?(STATE.phase==='end'?'Journey complete':STATE.phase==='woods'?'Dark Woods':checkpoint.house?'Village cabin':'Evergreen Village')+'  ·  '+STATE.itemCount+'/3 relics':'Tap the screen or press Enter',10,'#bee0da');
-    freeze(this,sky,'sky').setDepth(-1);
-    const go=()=>{
-      window.touchActionJust=false;
+    ending.add(ridge);
+    const actor=this.add.image(192,155,heroKey(hero.job<0?1:hero.job,'down')).setScale(3.5);
+    ending.add(actor);
+    this.tweens.add({targets:actor,y:154,duration:960,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    const title=(y,t,size,color)=>ending.add(this.add.text(192,y,t,{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:size+'px',color,stroke:'#112238',strokeThickness:3}).setOrigin(.5));
+    title(22,'G R E E N   M O U N T A I N   F O G',9,'#ffd996');
+    title(58,'THE JOURNEY',36,'#fff0bc');
+    title(92,'✦   E V E R G R E E N   ✦',10,'#ffe2af');
+    const ribbon=this.add.graphics();
+    ribbon.fillStyle(0x0b1c2c).fillRoundedRect(122,196,140,32,6);
+    ribbon.lineStyle(1,0xffca79).strokeRoundedRect(122,196,140,32,6);
+    ending.add(ribbon);
+    title(211,checkpoint?'Continue':'Begin journey',16,'#ffdd91');
+    title(243,checkpoint?(profession()?.name||'Choose class')+'  ·  '+STATE.itemCount+'/3 relics':'Tap or press Enter',10,'#a6e1cf');
+    const clouds=[];
+    for(let i=0;i<10;i++){
+      const c=this.add.graphics().setDepth(5);
+      for(let k=0;k<12;k++){
+        const x=rng.between(52,248),y=rng.between(48,88),rad=rng.between(20,49);
+         c.fillStyle(0x9da8c6,.92).fillCircle(x,y+10,rad);
+        c.fillStyle(0xffe1c1,.94).fillCircle(x,y,rad);
+        c.fillStyle(0xfff5da,.9).fillCircle(x,y-5,rad-3);
+      }
+      clouds.push(freeze(this,c,'cloud'+i,384,256).setDepth(5));
+    }
+    let elapsed=matchMedia('(prefers-reduced-motion: reduce)').matches?6000:0,ready=false;
+    const finish=()=>{
+      if(ready)return;
+      ready=true;fly.destroy();clouds.forEach(c=>c.destroy());ending.setAlpha(1).setScale(1);
+      el('guide').textContent=checkpoint?'Tap to resume your saved journey.':'Tap to choose your class.';
+      el('tips').textContent='Enter or click to '+(checkpoint?'continue':'choose a class');
+    };
+    const load=()=>{
+      clearControls();
       if(STATE.phase==='woods')this.scene.start('Woods');
       else if(STATE.phase==='end')this.scene.start('Homecoming');
       else if(STATE.inHouse)this.scene.start('HouseScene',{houseNum:STATE.currentHouse});
       else this.scene.start('OverworldScene');
     };
-    this.events.on('update',()=>{if(window.touchActionJust)go()});
-    this.input.keyboard.on('keydown-ENTER', go);
-    this.input.keyboard.on('keydown-SPACE', go);
-    this.input.on('pointerdown', go);
+    const go=()=>{
+      window.touchActionJust=false;
+      if(panel.open)return;
+      if(!ready)return finish();
+      if(hero.job===-1)choose(load);else load();
+    };
+    this.events.on('update',(time,dt)=>{
+      if(!ready){
+        elapsed+=dt;
+        const f=Math.min(1,elapsed/5300),t=Phaser.Math.Clamp((f-.71)/.29,0,1);
+        fly.setScale(.83+.4*f).setPosition(192-20*Math.sin(f*6),-405+665*f).setAlpha(1-t);
+        ending.setAlpha(t);
+        clouds.forEach((c,i)=>{
+          const side=i%2?1:-1;
+          c.setPosition(38+side*(40+f*(440+30*i)),i*30-87+f*120);
+        });
+        if(f>=1)finish();
+      }
+      if(window.touchActionJust)go();
+    });
+    this.input.keyboard.on('keydown-ENTER',e=>{e.preventDefault();if(!e.repeat)go()});
+    this.input.keyboard.on('keydown-SPACE',e=>{e.preventDefault();if(!e.repeat)go()});
+    this.input.on('pointerdown',go);
   }
 }
 
+const worldPine=pine;
 // Paint static scenery once. Only actors, lights and water move each frame.
 function landscape(scene,key,w,h,paint){
   if(!scene.textures.exists(key)){
@@ -805,6 +1143,22 @@ function grove(scene,rng){
       const x=rng.between(0,384),y=rng.between(0,256);
       rect(x,y,2,1,i%2?'#47797466':'#12283766');
       if(i%13===0)rect(x+1,y-2,1,2,'#72aaa255');
+    }
+    // Pools of filtered light, broken flagstones and heather along the trail.
+    for(const [cx,cy] of [[83,79],[133,175],[271,94],[306,171]]){
+      const glow=ctx.createRadialGradient(cx,cy,1,cx,cy,48);
+      glow.addColorStop(0,'#71bda441');glow.addColorStop(1,'#29515d00');
+      rect(cx-48,cy-48,96,96,glow);
+      for(let j=0;j<13;j++){
+        const a=j*.483;
+        const x=cx+Math.cos(a)*29,y=cy+Math.sin(a)*17;
+        rect(x,y,6,3,'#132b4155');rect(x,y-1,5,2,'#77ae9855');
+      }
+    }
+    for(let j=0;j<95;j++){
+      const x=rng.between(21,357),y=rng.between(40,225);
+      rect(x,y,6,2,'#12283170');rect(x+2,y-2,1,3,'#598e7c');
+      rect(x+4,y-1,1,2,'#5ca884');rect(x+1,y-3,2,1,j%3?'#77ccaf':'#bf97c7');
     }
     for(let y=0;y<256;y++){
       const x=174+Math.round(Math.sin(y*.06)*6);
@@ -950,7 +1304,7 @@ class OverworldScene extends Phaser.Scene {
   update(time, delta) {
     if (STATE.showingMessage || STATE.combatActive) { this.player.setVelocity(0,0); return; }
     let vx=0, vy=0;
-    const td = window.touchDir || {};
+    const td=drive(this);
     if (td.up||this.cursors.up.isDown) { vy=-SPEED; this.facing='up'; }
     else if (td.down||this.cursors.down.isDown) { vy=SPEED; this.facing='down'; }
     if (td.left||this.cursors.left.isDown) { vx=-SPEED; this.facing='left'; }
@@ -1005,14 +1359,14 @@ class OverworldScene extends Phaser.Scene {
 
     if (tile===12) { this.enterHouse(tileX<=15?1:2); return; }
     if (tile===20 && !STATE.items.map) {
-      STATE.items.map=true; STATE.itemCount++; saveProgress();
-      this.ui.showMessage('You found the MAP hidden in the tree! It shows a path through the Dark Woods...');
+      STATE.items.map=true; STATE.itemCount++; loot(5); gain(this,20); saveProgress();
+      this.ui.showMessage('A trail stone holds the map in place. Equip it for bonus damage.');
       if(this.sparkles.map) this.sparkles.map.destroy();
       this.mapData[tileY][tileX]=2; this.checkAllItems(); return;
     }
     if (tile===21 && !STATE.items.shield) {
-      STATE.items.shield=true; STATE.itemCount++; saveProgress();
-      this.ui.showMessage('You found the SHIELD under the rock! Ancient runes glow along its rim.');
+      STATE.items.shield=true; STATE.itemCount++; loot(4); gain(this,20); saveProgress();
+      this.ui.showMessage('The shield holds a Pine Guard. Equip it from your bag to reduce damage.');
       if(this.sparkles.shield) this.sparkles.shield.destroy();
       this.mapData[tileY][tileX]=3; this.checkAllItems(); return;
     }
@@ -1166,7 +1520,7 @@ class HouseScene extends Phaser.Scene {
   update(time,delta) {
     if(STATE.showingMessage){this.player.setVelocity(0,0);return;}
     let vx=0,vy=0;
-    const td=window.touchDir||{};
+    const td=drive(this);
     if(td.up||this.cursors.up.isDown){vy=-SPEED;this.facing='up';}
     else if(td.down||this.cursors.down.isDown){vy=SPEED;this.facing='down';}
     if(td.left||this.cursors.left.isDown){vx=-SPEED;this.facing='left';}
@@ -1178,9 +1532,9 @@ class HouseScene extends Phaser.Scene {
     if(act&&this.actionCooldown<=0){
       window.touchActionJust=false; this.actionCooldown=300;
       if(this.chest&&Phaser.Math.Distance.Between(this.player.x,this.player.y,this.chest.x,this.chest.y)<TILE*1.5){
-        STATE.items.sword=true; STATE.itemCount++; saveProgress();
+        STATE.items.sword=true; STATE.itemCount++; loot(3); gain(this,20); saveProgress();
         this.chest.destroy(); this.chest=null;
-        this.ui.showMessage('You found the SWORD! Its blade shines with a faint blue light.');
+        this.ui.showMessage('Elara’s edge glows blue. Open Bag to compare it with your weapon.');
         if(STATE.itemCount===3)this.ui.messageQueue.push('All three relics! Find Professor Elm near the village center.');
       }
     }
@@ -1294,21 +1648,54 @@ class UIScene extends Phaser.Scene {
 
 function animateWalk(scene,vx,vy){
   const p=scene.player;
-  if(!scene.shadow)scene.shadow=scene.add.ellipse(p.x,p.y+10,15,5,0x122338,.4).setDepth(4);
+  if(!scene.shadow){
+    scene.shadow=scene.add.ellipse(p.x,p.y+10,16,6,0x122338,.44).setDepth(4);
+    scene.weapon=scene.add.graphics().setDepth(p.depth+1);
+    scene.weaponId=-1;
+  }
+  const blade=scene.weapon,id=hero.gear[0];
+  if(scene.weaponId!==id){
+    scene.weaponId=id;
+    const metal=parseInt(hues[catalog[id].rank].slice(1),16);
+    blade.clear().fillStyle(0x132038).fillRect(-1,-7,3,13);
+    if(weaponType()==='Sword'){
+      blade.fillRect(-2,-10,5,11).fillStyle(metal).fillRect(-1,-10,3,10).fillStyle(0xfffae1).fillRect(-1,-11,1,10);
+      blade.fillStyle(0xe7a34e).fillRect(-3,0,7,2).fillRect(-1,5,3,2);
+    }else if(weaponType()==='Bow'){
+      blade.clear().lineStyle(1,0xfff2c7).lineBetween(-2,-8,-2,8);
+      blade.lineStyle(2,metal).beginPath().arc(-6,0,9,-1.14,1.14).strokePath();
+      blade.fillStyle(0xab663b).fillRect(2,-2,2,4);
+    }else{
+      blade.fillStyle(0xe3ad6e).fillRect(0,-7,1,15).fillStyle(metal).fillRect(-2,-11,5,5);
+      blade.fillStyle(0xfbffff).fillRect(-1,-11,2,3);
+    }
+  }
+  const side=scene.facing==='left'?-1:1;
+  blade.setPosition(p.x+side*8*p.scaleX,p.y+3+Math.round(Math.sin(scene.walkTimer*.25))).setScale(side*p.scaleX,p.scaleY);
+  blade.rotation=side*(weaponType()==='Sword'?.6:.15);
+  if(scene.scene.key==='OverworldScene'){
+    if(!scene.compass?.scene){
+      scene.compass=scene.add.triangle(0,0,0,0,10,5,0,10,0xffdd75).setDepth(18).setStrokeStyle(1,0x392528);
+    }
+    const [tx,ty]=STATE.questStarted?[432,242]:!STATE.items.sword?[136,136]:!STATE.items.shield?[360,168]:!STATE.items.map?[136,360]:[264,216];
+    const a=Math.atan2(ty-p.y,tx-p.x),dist=Math.hypot(ty-p.y,tx-p.x);
+    const reach=Math.min(46,dist*.6)+Math.sin(scene.time.now*.005)*2;
+    scene.compass.setPosition(p.x+Math.cos(a)*reach,p.y+Math.sin(a)*reach).setRotation(a).setVisible(dist>26&&!STATE.showingMessage);
+  }
   scene.shadow.setPosition(p.x,p.y+10);
   const dist=Math.hypot(p.x-(scene.lastX??p.x),p.y-(scene.lastY??p.y));
   scene.lastX=p.x;scene.lastY=p.y;
   if(vx||vy)scene.walkTimer+=Math.min(dist,5);
   else scene.walkTimer=0;
   const frame=Math.floor(scene.walkTimer/6)%4;
-  const pose='player_'+scene.facing+(frame?'_'+frame:'');
+  const pose=heroKey(hero.job,scene.facing+(frame?'_'+frame:''));
   if(p.texture.key!==pose)p.setTexture(pose);
   if(dist>.1 && dist<6 && frame!==scene.lastFrame && frame%2){
     const dust=scene.add.rectangle(p.x-3,p.y+10,3,2,STATE.phase==='woods'?0x85ddd1:0xffdb97,.6).setDepth(5);
     scene.tweens.add({targets:dust,alpha:0,x:dust.x-4,y:dust.y-4,duration:210,onComplete:()=>dust.destroy()});
   }
   scene.lastFrame=frame;
-  if(vx&&vy)p.body.velocity.normalize().scale(SPEED);
+  if(vx&&vy)p.body.velocity.normalize().scale(Math.abs(p.body.velocity.x));
 }
 function fireflies(scene,w,h,n){
   if(!scene.textures.exists('mote')){
@@ -1352,27 +1739,199 @@ class Woods extends Phaser.Scene{
       this.tweens.add({targets:glow,alpha:.55,yoyo:true,duration:820,repeat:-1});
       return {x,y,glow,lamp};
     });
-    this.add.image(331,166,'enemy_goblin').setScale(.68).setDepth(3);
+
+    freeze(this,ground,'lantern-housings');
     this.player=this.physics.add.sprite(48,128,'player_right').setDepth(9);
     this.walkTimer=0;this.facing='right';this.shadow=null;this.lastX=this.lastY=null;
     this.cursors=this.input.keyboard.createCursorKeys();
     this.lastHint=null;
     this.enterKey=this.input.keyboard.addKey('ENTER');
     this.hint=caption(this,192,15,'');
-    caption(this,192,242,'Dark Woods  ·  Cross at the wooden bridge',10);
-    fireflies(this,384,256,30);
+    this.makeFight();
+    fireflies(this,384,256,20);
     trackRoom(this);
     this.refreshLamps();
     this.cameras.main.fadeIn(400);
   }
+  makeFight(){
+    this.won=false;this.foes=[];this.shots=[];this.cool=0;this.skill=0;this.grace=1800;this.ward=0;this.target=null;
+    this.fx=this.add.graphics().setDepth(12);
+    this.report=caption(this,192,241,'',10);
+    this.reportUntil=0;this.battleTime=0;
+    this.sites=[[107,64],[90,176],[142,120],[269,70],[299,187],[330,168]];
+    this.sites.forEach(([x,y],i)=>{
+      if(hero.kills&(1<<i))return;
+      const boss=i===5;
+      const body=this.add.image(x,y,'enemy_goblin').setScale(boss?.69:.37).setDepth(7);
+      if(!boss)body.setTint(i%2?0x98ddff:0xffb596);
+      const hp=(boss?235:42)+Math.min(100,hero.hunt)*(boss?40:8);
+      this.foes.push({x,y,i,boss,body,hp:Math.max(1,Math.min(hp,hero.wounds[i]||hp)),max:hp,wait:i*120,freeze:0,warn:0,home:x});
+    });
+    this.say(hero.hunt?'Hunt '+hero.hunt+' · Clear the woods':'Hold attack · Light the three lanterns');
+    this.lastHint=null;
+    skillRequested=false;
+  }
+  say(t){this.lastReport=null;this.report.setText(t);this.reportUntil=this.battleTime+2300}
+  pop(x,y,t,color='#ffdf90'){
+    const a=this.add.text(x,y,t,{fontSize:'11px',fontFamily:'monospace',color,stroke:'#0b1724',strokeThickness:3}).setOrigin(.5).setDepth(19);
+    this.tweens.add({targets:a,y:y-23,alpha:0,duration:730,onComplete:()=>a.destroy()});
+  }
+  pulse(x,y,r,color){
+    const ring=this.add.circle(x,y,r,color,.13).setStrokeStyle(3,color).setDepth(10).setScale(.12);
+    this.tweens.add({targets:ring,scale:1,alpha:0,duration:350,onComplete:()=>ring.destroy()});
+  }
+  hit(f,dmg){
+    if(f.dead||f.locked)return;
+    f.hp=Math.max(0,f.hp-dmg);hero.wounds[f.i]=f.hp;
+    this.pop(f.x,f.y-14,'−'+dmg);
+    f.body.setAlpha(.35);this.time.delayedCall(95,()=>{if(!f.dead)f.body.setAlpha(1)});
+    if(f.hp)return;
+    f.dead=true;f.body.destroy();hero.kills|=1<<f.i;
+    this.pulse(f.x,f.y,23,0xffce79);
+    const drop=[6,7,8,9,null,10+hero.job][f.i];
+    if(drop!==null&&!hero.bag.includes(drop)&&!hero.gear.includes(drop)){
+      loot(drop);this.say('Found '+catalog[drop].name+' · Open Bag');
+    }else{hero.potions=Math.min(9,hero.potions+1);this.say('Health potion +1')}
+    const xp=(f.boss?80:22)+hero.hunt*3;
+    this.pop(f.x,f.y+7,'+'+xp+' XP','#97ffcf');
+    gain(this,xp);updateVitals();saveProgress();
+    if(f.boss){
+      this.won=true;this.player.setVelocity(0);this.say('The way to Maplehollow is clear!');
+      this.time.delayedCall(1400,()=>this.scene.start('Homecoming'));
+    }
+  }
+  fire(angle,attack,special=false){
+    const p=this.player;
+    this.shots.push({x:p.x,y:p.y,angle,attack,special,life:780,hits:new Set(),kind:special?'Bow':weaponType()});
+  }
+  fight(dt,attacking){
+    const p=this.player,g=this.fx;g.clear();
+    this.battleTime+=dt;
+    for(const field of ['cool','skill','grace','ward'])this[field]=Math.max(0,this[field]-dt);
+    const dist=f=>Math.hypot(f.x-p.x,f.y-p.y);
+    const alive=this.foes.filter(f=>!f.dead);
+    const bossReady=STATE.lights===7&&!alive.some(f=>!f.boss);
+    const eligible=[];
+    for(const f of alive){
+      f.locked=f.boss&&!bossReady;
+      if(f.locked){
+        g.lineStyle(1,0x8ce6dc,.7).strokeCircle(f.x,f.y,26);
+        f.body.setAlpha(.52);continue;
+      }
+      if(f.boss)f.body.setAlpha(1);
+      eligible.push(f);
+      f.freeze=Math.max(0,f.freeze-dt);
+      const ranged=f.i===1||f.i===3;
+      const d=dist(f),r=f.boss?34:ranged?16:20;
+      if(ranged){
+        g.lineStyle(1,0xa4e9ff).strokeCircle(f.x+9,f.y-5,3);
+        g.fillStyle(0xf3ffff).fillRect(f.x+8,f.y-6,2,2);
+      }
+      if(f.boss){
+        g.fillStyle(0xffc95c).fillRect(f.x-7,f.y-20,15,3);
+        for(const offset of [-7,-1,5])g.fillRect(f.x+offset,f.y-24,3,5);
+      }
+      if(f.freeze){g.lineStyle(2,0x9ceeff).strokeCircle(f.x,f.y,r-3)}
+      else if(f.warn>0){
+        f.warn-=dt;
+        if(ranged){
+          g.lineStyle(1,0xffb08b,.7).lineBetween(f.x+9,f.y-5,f.ax,f.ay);
+          const t=1-Math.max(0,f.warn)/700;
+          g.fillStyle(0xffda81).fillCircle(f.x+9+(f.ax-f.x-9)*t,f.y-5+(f.ay-f.y+5)*t,3);
+        }
+        g.fillStyle(0xff6347,.23).fillCircle(f.ax,f.ay,r);
+        g.lineStyle(1,0xff9160).strokeCircle(f.ax,f.ay,r);
+        g.lineStyle(2,0xffcf88).strokeCircle(f.ax,f.ay,Math.max(1,r*(1-f.warn/700)));
+        if(f.warn<=0){
+          this.pulse(f.ax,f.ay,r,0xff704e);
+          if(!this.ward&&!this.grace&&Math.hypot(p.x-f.ax,p.y-f.ay)<r){
+            const amount=Math.max(1,(f.boss?23:10)+Math.min(hero.hunt,75)*1-defense());
+            STATE.playerHP=Math.max(0,STATE.playerHP-amount);this.grace=480;
+            this.pop(p.x,p.y-15,'−'+amount,'#ff9277');updateVitals();
+            if(!STATE.playerHP){
+              STATE.playerHP=STATE.playerMaxHP;this.grace=2800;this.target=this.walkTo=null;
+              p.body.reset(47,120);this.say('Revived at the trailhead');saveProgress();updateVitals();
+            }
+          }
+          f.wait=f.boss?440:750;
+        }
+      }else if(d<(f.boss?240:90)){
+        f.wait-=dt;
+        if(d<(ranged?86:r+5)&&f.wait<=0){f.ax=p.x;f.ay=p.y;f.warn=f.boss?600:700}
+        else if(d>(ranged?64:r*.7)){
+          let dx=p.x-f.x,dy=p.y-f.y;
+          if((p.x<170&&f.x>213)||(p.x>213&&f.x<170)){dy=120-f.y;if(Math.abs(dy)>9)dx=0}
+          const speed=(f.boss?48:32)*dt/1000/(Math.hypot(dx,dy)||1);
+          f.x+=dx*speed;f.y+=dy*speed;
+          if(f.x>167&&f.x<216)f.y=Phaser.Math.Clamp(f.y,106,133);
+          f.body.setFlipX(p.x>f.x);
+        }
+      }
+      f.body.setPosition(f.x,f.y+Math.sin(this.battleTime*.006+f.i)*1.5);
+      const w=f.boss?43:23,y=f.y-(f.boss?27:16);
+      g.fillStyle(0x101728).fillRect(f.x-w/2-1,y-1,w+2,5);
+      g.fillStyle(f.boss?0xffac54:0xf97564).fillRect(f.x-w/2,y,w*f.hp/f.max,3);
+    }
+    eligible.sort((a,b)=>dist(a)-dist(b));
+    if(this.target?.locked||this.target?.dead)this.target=null;
+    const enemy=this.target||eligible[0];
+    const angle=enemy?Math.atan2(enemy.y-p.y,enemy.x-p.x):({right:0,left:Math.PI,down:1.57,up:-1.57}[this.facing]);
+    if((attacking||this.target)&&this.cool<=0){
+      const type=weaponType();
+      this.cool=(type==='Bow'?335:type==='Sword'?390:510)/(1+stats().dexterity*.004);
+      if(type==='Sword'){
+        const arc=this.add.graphics().setPosition(p.x,p.y).setDepth(13);
+        arc.lineStyle(7,0xff9938,.32).beginPath().arc(0,0,31,angle-1.35,angle+1.32).strokePath();
+        arc.lineStyle(3,0xffedb1).beginPath().arc(0,0,35,angle-1.45,angle+1.45).strokePath();
+        this.tweens.add({targets:arc,alpha:0,rotation:.55,duration:190,onComplete:()=>arc.destroy()});
+        for(const f of eligible)if(dist(f)<=44&&Math.cos(Math.atan2(f.y-p.y,f.x-p.x)-angle)>-.2)this.hit(f,damage());
+      }else this.fire(angle,damage());
+    }
+    if(skillRequested&&this.skill<=0){
+      this.skill=4700;
+      if(hero.job===1){
+        for(let n=-2;n<=2;n++)this.fire(angle+n*.17,damage()+stats().dexterity,true);
+      }else{
+        const radius=hero.job===0?70:108;
+        this.pulse(p.x,p.y,radius,profession().color);
+        if(hero.job===0)this.ward=2000;
+        for(const f of eligible)if(dist(f)<=radius){
+          if(hero.job===2)f.freeze=2400;
+          this.hit(f,damage()+(hero.job===2?stats().magic:stats().strength)*2);
+        }
+      }
+    }
+    skillRequested=false;
+    for(const s of this.shots){
+      const dx=Math.cos(s.angle),dy=Math.sin(s.angle);
+      s.x+=dx*dt*.24;s.y+=dy*dt*.24;s.life-=dt;
+      if(s.kind==='Staff')g.fillStyle(0xb38bff).fillCircle(s.x,s.y,5).fillStyle(0xffffff).fillCircle(s.x,s.y,2);
+      else g.lineStyle(2,s.special?0x79ffda:0xffde88).lineBetween(s.x,s.y,s.x-dx*11,s.y-dy*11);
+      for(const f of eligible)if(!f.dead&&!s.hits.has(f)&&Math.hypot(f.x-s.x,f.y-s.y)<(f.boss?21:12)){
+        this.hit(f,s.attack);s.hits.add(f);
+        if(!s.special){s.life=0;break}
+      }
+    }
+    this.shots=this.shots.filter(s=>s.life>0);
+    if(this.ward||this.grace)g.lineStyle(1,this.ward?0xffce76:0x98e8ff,.85).strokeCircle(p.x,p.y,16);
+    const skill=profession().skill+(this.skill?' '+Math.ceil(this.skill/1000):'');
+    if(el('skill').textContent!==skill)el('skill').textContent=skill;
+    if(this.battleTime>this.reportUntil&&this.lastReport!==skill+'/'+STATE.playerHP+'/'+hero.potions){
+      this.lastReport=skill+'/'+STATE.playerHP+'/'+hero.potions;
+      this.report.setText('HP '+STATE.playerHP+'/'+STATE.playerMaxHP+'   ·   '+skill+'   ·   Potions '+hero.potions);
+    }
+    return bossReady;
+  }
+
   refreshLamps(){
     this.lamps.forEach(({glow,lamp},i)=>{
       glow.setTexture(STATE.lights&(1<<i)?'fireLight':'coldLight');
       lamp.setFillStyle(STATE.lights&(1<<i)?0xffce62:0x9ddfff);
     });
   }
-  update(){
-    const d=window.touchDir;
+  update(time,delta){
+    if(this.won)return;
+    const d=drive(this);
     let vx=Number(!!(d.right||this.cursors.right.isDown))-Number(!!(d.left||this.cursors.left.isDown));
     let vy=Number(!!(d.down||this.cursors.down.isDown))-Number(!!(d.up||this.cursors.up.isDown));
     const p=this.player;
@@ -1382,30 +1941,29 @@ class Woods extends Phaser.Scene{
     if(y<102||y>136){
       if(x>167&&x<216)p.body.reset(x<192?167:216,y);
     }else if(x>167&&x<216&&((y<106&&vy<0)||(y>132&&vy>0)))vy=0;
-    p.setVelocity(vx*SPEED,vy*SPEED);animateWalk(this,vx,vy);
+    const speed=SPEED+Math.min(24,stats().dexterity*.45);
+    p.setVelocity(vx*speed,vy*speed);animateWalk(this,vx,vy);
     const i=this.lamps.findIndex((l,k)=>!(STATE.lights&(1<<k))&&Math.hypot(l.x-p.x,l.y-p.y)<28);
-    const count=this.lamps.filter((_,k)=>STATE.lights&(1<<k)).length;
-    const near=Math.hypot(p.x-334,p.y-166)<38;
-    const hintState=(i+1)*10+count+(near?100:0);
-    if(this.lastHint!==hintState){
-    this.lastHint=hintState;
-    const key=actionButton.offsetWidth?'A':'Space';
-    this.hint.setText(i>=0?key+' · Light lantern':count<3?'Light the blue lanterns  '+count+'/3':near?key+' · Challenge the goblin':'Approach the goblin in the southeast');
-    }
+
     const act=window.touchActionJust||Phaser.Input.Keyboard.JustDown(this.cursors.space)||Phaser.Input.Keyboard.JustDown(this.enterKey);
     window.touchActionJust=false;
-    if(act&&i>=0){
-      STATE.lights|=1<<i;this.refreshLamps();saveProgress();
+    if((act||window.holding||this.cursors.space.isDown)&&i>=0){
+      STATE.lights|=1<<i;this.refreshLamps();gain(this,16);saveProgress();
       this.tweens.add({targets:this.lamps[i].glow,scale:1.6,yoyo:true,duration:320});
-    }else if(act&&near&&count===3){
-      saveProgress();this.scene.start('CombatScene');
     }
+    const ready=this.fight(Math.min(delta,50),act||window.holding||this.cursors.space.isDown);
+    const hintKey=STATE.lights+8*(i+1)+32*hero.kills+2048*ready;
+    if(hintKey===this.lastHint)return;
+    this.lastHint=hintKey;
+    const count=this.lamps.filter((_,k)=>STATE.lights&(1<<k)).length;
+    const remaining=this.foes.filter(f=>!f.dead&&!f.boss).length;
+    this.hint.setText(i>=0&&!(STATE.lights&(1<<i))?'Attack to light the lantern':count<3?'Light blue lanterns  '+count+'/3 · Cross the bridge':ready?'Defeat the Thorn King · Dodge red circles':'Defeat the guards · '+remaining+' left');
   }
 }
 class Homecoming extends Phaser.Scene{
   constructor(){super('Homecoming')}
   create(){
-    STATE.phase='end';STATE.combatActive=false;
+    STATE.phase='end';STATE.combatActive=false;this.shadow=null;
     this.cameras.main.setBackgroundColor('#152339');
     const g=this.add.graphics();
     for(let y=0;y<156;y++){
@@ -1434,277 +1992,14 @@ class Homecoming extends Phaser.Scene{
     caption(this,192,213,'Elara lowers her lantern. “You found my letter!”\nBehind her, the missing villagers step into the light.\nTogether you lead them home.',11);
     caption(this,192,245,'THE END   ·   3 RELICS   ·   3 LANTERNS',10);
     this.cameras.main.fadeIn(700);
-    trackRoom(this);
-  }
-}
-
-// ===== COMBAT SCENE (SNES DBZ/FF Style) =====
-class CombatScene extends Phaser.Scene {
-  constructor() { super('CombatScene'); }
-  create(data) {
-    STATE.combatActive=true;STATE.playerHP=50;this.round=0;this.potions=2;
-    window.touchActionJust=false;
-    this.enemyHP=62; this.enemyMaxHP=62;
-    this.turnState='player'; this.selectedAction=0;
-    this.actions=['Attack','Defend','Potion'];
-    this.defending=false;
-
-    // === Detailed battle background ===
-    const bg=this.add.graphics();
-    const rng=new Phaser.Math.RandomDataGenerator(['maple']);
-    for(let y=0;y<150;y++){
-      const f=y/150;
-      bg.fillStyle((40+Math.floor(212*f))<<16|(64+Math.floor(123*f))<<8|146).fillRect(0,y,384,1);
-    }
-    bg.fillStyle(0xffebae).fillCircle(198,93,32);
-    for(let i=0;i<28;i++)bg.fillStyle(0xffdbb6,.64).fillRect(rng.between(0,384),rng.between(39,99),rng.between(18,82),rng.between(1,3));
-    for(let k=0;k<3;k++)for(let x=0;x<384;x++){
-      const y=95+k*19+Math.floor(Math.sin(.025*x+3*k)*17+Math.cos(.07*x)*6+rng.frac()*3);
-      bg.fillStyle([0x79618c,0x454c78,0x243752][k]).fillRect(x,y,1,100);
-    }
-    for(let x=0;x<384;x+=7){
-      const h=rng.between(12,42);
-      bg.fillStyle(0x142942).fillTriangle(x-9,147,x,147-h,x+10,147);
-    }
-    bg.fillStyle(0x854953).fillRect(0,147,384,110);
-    for(let y=148;y<205;y+=7)for(let x=-10;x<385;x+=42){
-      const a=x+((y/7|0)%2)*21;
-      bg.fillStyle(0xb77666).fillRect(a,y,41,6);
-      bg.fillStyle(0xf0ac72).fillRect(a,y,40,1);
-    }
-    for(const x of [93,292])bg.fillStyle(0x381f3c,.65).fillEllipse(x,174,86,13);
-
-    for(let i=0;i<16;i++){
-      const leaf=this.add.rectangle(rng.between(0,384),rng.between(45,144),4,2,0xffb254);
-      this.tweens.add({targets:leaf,x:'-=65',y:'+=34',alpha:0,duration:rng.between(1000,3000),repeat:-1});
-    }
-    // === Life bars at top (DBZ style) ===
-    const barUI = bg;
-    // Player bar (left)
-    barUI.fillStyle(0x000000,0.7);
-    barUI.fillRect(4,4,170,28);
-    barUI.lineStyle(1,0xc0c0c0,1);
-    barUI.strokeRect(4,4,170,28);
-    // Player name
-    this.add.text(10, 6, 'HERO', {fontFamily:'Courier New',fontSize:'8px',color:'#f0f0f0',stroke:'#000',strokeThickness:1});
-    // HP bar background
-    barUI.fillStyle(0x301010,1);
-    barUI.fillRect(10,16,120,6);
-    barUI.fillStyle(0x201030,1);
-    barUI.fillRect(10,24,120,4);
-    // HP label
-    this.add.text(134,14,'HP',{fontFamily:'Courier New',fontSize:'7px',color:'#e04040'});
-    this.add.text(134,22,'KIT',{fontFamily:'Courier New',fontSize:'7px',color:'#4060e0'});
-
-    // HP bar fill
-    this.hpBar = this.add.graphics();
-    // MP bar fill
-    this.mpBar = this.add.graphics();
-
-    // Enemy bar (right)
-    barUI.fillStyle(0x000000,0.7);
-    barUI.fillRect(GAME_W-174,4,170,28);
-    barUI.lineStyle(1,0xc0c0c0,1);
-    barUI.strokeRect(GAME_W-174,4,170,28);
-    this.add.text(GAME_W-168, 6, 'GOBLIN', {fontFamily:'Courier New',fontSize:'8px',color:'#f0f0f0',stroke:'#000',strokeThickness:1});
-    barUI.fillStyle(0x301010,1);
-    barUI.fillRect(GAME_W-164,16,120,6);
-    this.add.text(GAME_W-40,14,'HP',{fontFamily:'Courier New',fontSize:'7px',color:'#e04040'});
-    this.enemyBar = this.add.graphics();
-
-    // Goblin on the right, aligned with its health bar
-    this.enemySprite = this.add.image(292, 111, 'enemy_goblin').setScale(2).setFlipX(false);
-    this.enemySprite.setDepth(5);
-
-    // Player combat sprite (left side, facing right)
-    this.playerSprite = this.add.image(93, 111, 'player_combat').setScale(2).setFlipX(true);
-    this.playerSprite.setDepth(5);
-    this.warning=caption(this,192,49,'CHARGING · DEFEND',11).setVisible(false);
-    this.tweens.add({targets:this.warning,alpha:.65,duration:360,yoyo:true,repeat:-1});
-    this.hpValue=caption(this,156,18,'50',10);
-    this.foeValue=caption(this,365,18,'62',10);
-    this.updateBars();
-    for(const [sprite,period] of [[this.playerSprite,480],[this.enemySprite,620]]){
-      this.tweens.add({targets:sprite,y:108,duration:period,yoyo:true,repeat:-1,ease:'Sine.inOut'});
-    }
-    this.impact=(x,y,color)=>{
-      const fx=this.add.graphics().setDepth(8);
-      for(let i=0;i<11;i++){
-        const angle=i*Math.PI*2/11;
-        fx.fillStyle(color).fillTriangle(x-3,y,x+3,y+4,x+Math.cos(angle)*54,y+Math.sin(angle)*48);
-      }
-      this.tweens.add({targets:fx,alpha:0,duration:300,onComplete:()=>fx.destroy()});
+    el('hunt').hidden=false;
+    el('hunt').onclick=()=>{
+      if(panel.open)return;
+      el('hunt').hidden=true;hero.hunt++;hero.kills=0;hero.wounds={};STATE.lights=0;STATE.playerHP=STATE.playerMaxHP;
+      hero.potions=Math.max(3,hero.potions);
+      this.scene.start('Woods');
     };
-
-    // === Action menu (SNES style bordered box) ===
-    const menuG = bg;
-    menuG.fillStyle(C.textBg, 0.92);
-    menuG.fillRect(6, 190, 90, 58);
-    menuG.lineStyle(2, C.uiBorderLt, 1);
-    menuG.strokeRect(6, 190, 90, 58);
-    menuG.lineStyle(1, C.uiBorder, 0.4);
-    menuG.strokeRect(9, 193, 84, 52);
-
-    this.menuTexts=[];
-    this.actions.forEach((a,i)=>{
-      this.menuTexts.push(this.add.text(26, 198+i*16, i===2?'Potion 2':a, {
-        fontFamily:'Courier New',fontSize:'12px',color:'#e8e8f0'
-      }));
-    });
-    this.cursor = this.add.triangle(18,198,0,0,7,5,0,10,0xffcf71).setOrigin(.5,0);
-
-    // === Battle log box ===
-    const logG = bg;
-    logG.fillStyle(C.textBg, 0.92);
-    logG.fillRect(100, 190, GAME_W-106, 58);
-    logG.lineStyle(2, C.uiBorderLt, 1);
-    logG.strokeRect(100, 190, GAME_W-106, 58);
-    logG.lineStyle(1, C.uiBorder, 0.4);
-    logG.strokeRect(103, 193, GAME_W-112, 52);
-
-    // Keep the panel frames in the arena texture alongside the terrain.
-    for(const x of [6,100]){
-      const w=x===6?90:278;
-      bg.fillStyle(0xffd479).fillRect(x,190,10,2).fillRect(x+w-10,246,10,2);
-      bg.fillStyle(0x7899c6).fillRect(x+6,194,w-12,1);
-    }
-    freeze(this,bg,'ridge').setDepth(-1);
-    this.logText = this.add.text(110, 200, 'Defend against charged blows to counter!', {
-      fontFamily:'Courier New',fontSize:'12px',color:'#e8e8f0',
-      wordWrap:{width:GAME_W-130}
-    });
-
-    // Input
-    this.cursors=this.input.keyboard.createCursorKeys();
-    this.spaceKey=this.input.keyboard.addKey('SPACE');
-    this.enterKey=this.input.keyboard.addKey('ENTER');
-    this.input.on('pointerdown',pointer=>{
-      if(pointer.x<6||pointer.x>96||pointer.y<190||pointer.y>248||this.turnState!=='player'||this.actionCooldown>0)return;
-      this.selectedAction=Phaser.Math.Clamp(Math.floor((pointer.y-195)/16),0,2);
-      this.cursor.setY(198+16*this.selectedAction);this.doPlayerAction();
-    });
-    this.actionCooldown=400;
-  }
-
-  updateBars() {
-    this.hpValue?.setText(String(STATE.playerHP));
-    this.foeValue?.setText(String(this.enemyHP));
-    this.warning?.setVisible(this.round%3===1 && this.enemyHP>0);
-    this.hpBar.clear();
-    const hpPct = STATE.playerHP/STATE.playerMaxHP;
-    const hpCol = hpPct>0.5 ? C.hpGreen : hpPct>0.25 ? 0xe0a030 : C.hpRed;
-    this.hpBar.fillStyle(hpCol,1);
-    this.hpBar.fillRect(10,16, Math.floor(120*hpPct), 6);
-    // Shine effect on bar
-    this.hpBar.fillStyle(0xffffff,0.3);
-    this.hpBar.fillRect(10,16, Math.floor(120*hpPct), 2);
-
-    // Player MP
-    this.mpBar.clear();
-    this.mpBar.fillStyle(C.mpBlue,1);
-    this.mpBar.fillRect(10,24, Math.floor(120*(this.potions/2)), 4);
-
-    // Enemy HP
-    this.enemyBar.clear();
-    const ePct = this.enemyHP/this.enemyMaxHP;
-    this.enemyBar.fillStyle(ePct>0.5?C.hpGreen:ePct>0.25?0xe0a030:C.hpRed, 1);
-    this.enemyBar.fillRect(GAME_W-164,16, Math.floor(120*ePct), 6);
-    this.enemyBar.fillStyle(0xffffff,0.3);
-    this.enemyBar.fillRect(GAME_W-164,16, Math.floor(120*ePct), 2);
-  }
-
-  update(time,delta) {
-    this.actionCooldown-=delta;
-    if(this.actionCooldown>0){window.touchActionJust=false;return;}
-    if(this.turnState!=='player'){window.touchActionJust=false;return;}
-    if(this.turnState==='player'){
-      const td=window.touchDir||{};
-      if(td.up||Phaser.Input.Keyboard.JustDown(this.cursors.up)){
-        this.selectedAction=Math.max(0,this.selectedAction-1);
-        this.cursor.setY(198+this.selectedAction*16); this.actionCooldown=150;
-      }
-      if(td.down||Phaser.Input.Keyboard.JustDown(this.cursors.down)){
-        this.selectedAction=Math.min(2,this.selectedAction+1);
-        this.cursor.setY(198+this.selectedAction*16); this.actionCooldown=150;
-      }
-      const act=window.touchActionJust||Phaser.Input.Keyboard.JustDown(this.spaceKey)||Phaser.Input.Keyboard.JustDown(this.enterKey);
-      if(act){window.touchActionJust=false; this.actionCooldown=600; this.doPlayerAction();}
-    }
-  }
-
-  doPlayerAction() {
-    this.turnState='animating';this.defending=false;
-    const a=this.actions[this.selectedAction];
-    if(a==='Attack'){
-      const dmg=6+Math.floor(Math.random()*5)+(STATE.items.sword?4:0);
-      this.enemyHP=Math.max(0,this.enemyHP-dmg);
-      this.logText.setText('Hero slashes for '+dmg+' damage!');
-      // Attack animation - player lunges
-      this.tweens.add({targets:this.playerSprite, x:this.playerSprite.x+72, duration:100, yoyo:true});
-      this.tweens.add({targets:this.enemySprite, alpha:0.2, duration:60, yoyo:true, repeat:3, delay:100});
-      // Hit flash
-      this.time.delayedCall(90,()=>this.impact(245,116,0xffee92));
-    } else if(a==='Defend'){
-      this.defending=true;
-      const ward=this.add.graphics().setDepth(7);
-      ward.lineStyle(3,0x96faff).strokeEllipse(146,119,31,92);
-      ward.fillStyle(0x56dffc,.35).fillEllipse(146,119,28,89);
-      this.tweens.add({targets:ward,alpha:0,delay:1320,duration:340,onComplete:()=>ward.destroy()});
-      this.logText.setText('Hero braces for impact!');
-      this.tweens.add({targets:this.playerSprite, scaleX:2.1, scaleY:1.9, duration:200, yoyo:true});
-    } else {
-      if(this.potions && STATE.playerHP<STATE.playerMaxHP){
-        this.potions--;this.menuTexts[2].setText('Potion '+this.potions);
-        const h=Math.min(20,50-STATE.playerHP); STATE.playerHP=Math.min(STATE.playerMaxHP,STATE.playerHP+h);
-        this.logText.setText('Hero drinks a potion! +'+h+' HP!');
-        // Healing sparkle
-        this.tweens.add({targets:this.playerSprite, tint:0x80ff80, duration:300, yoyo:true,
-          onComplete:()=>this.playerSprite.clearTint()});
-      } else {this.logText.setText(this.potions?'Already at full health.':'No potions left.');this.turnState='player';return;}
-    }
-    this.updateBars();
-    if(this.enemyHP<=0){this.time.delayedCall(800,()=>this.victory());return;}
-    this.turnState='animating';
-    this.time.delayedCall(1200,()=>this.enemyTurn());
-  }
-
-  enemyTurn() {
-    const charged=this.round%3===1;
-    this.round++;
-    let dmg=charged?27:8;
-    if(STATE.items.shield) dmg=Math.max(1,dmg-3);
-    if(this.defending) dmg=Math.max(1,Math.floor(dmg/2));
-    if(this.defending && charged)dmg=0;
-    STATE.playerHP=Math.max(0,STATE.playerHP-dmg);
-    if(this.defending && charged){
-      this.enemyHP=Math.max(0,this.enemyHP-20);
-      this.logText.setText('Shield counter! 20 damage.');
-    }else this.logText.setText('Hit for '+dmg+'. '+(this.round%3===1?'Charging! Defend now.':'Your turn.'));
-    if(this.enemyHP===0){this.updateBars();this.victory();return;}
-    // Enemy attack animation
-    this.tweens.add({targets:this.enemySprite, x:this.enemySprite.x-60, duration:120, yoyo:true});
-    if(dmg)this.tweens.add({targets:this.playerSprite, alpha:0.3, duration:60, yoyo:true, repeat:3, delay:120});
-    this.impact(145,115,dmg?0xff754a:0x84edff);
-    if(dmg)this.cameras.main.shake(120, 0.007);
-    this.updateBars();
-    if(STATE.playerHP<=0){this.time.delayedCall(800,()=>this.defeat());return;}
-    this.turnState='player'; this.actionCooldown=400;
-  }
-
-  victory() {
-    this.turnState='done';window.touchActionJust=false;
-    this.logText.setText('Victory! The Goblin is vanquished!');
-    // Death animation
-    this.tweens.add({targets:this.enemySprite, alpha:0, scaleX:0.5, scaleY:0.5, y:this.enemySprite.y+20,
-      duration:800, ease:'Power2'});
-    this.time.delayedCall(2000,()=>{this.scene.start('Homecoming');});
-  }
-
-  defeat() {
-    this.turnState='done'; STATE.playerHP=STATE.playerMaxHP;
-    this.logText.setText('Defeated... but fate grants another chance.');
-    this.tweens.add({targets:this.playerSprite, alpha:0, duration:600});
-    this.time.delayedCall(2500,()=>{this.scene.start('Woods');});
+    trackRoom(this);
   }
 }
 
@@ -1725,7 +2020,7 @@ const config = {
     default: 'arcade',
     arcade: { gravity:{y:0}, debug:false }
   },
-  scene: [BootScene, OverworldScene, HouseScene, UIScene, CombatScene, Woods, Homecoming],
+  scene: [BootScene, OverworldScene, HouseScene, UIScene, Woods, Homecoming],
   backgroundColor: '#080810',
 };
 
