@@ -388,7 +388,8 @@ function genTextures(scene) {
   g.destroy();
 
   // Inked battle poses, rendered into small sprite textures.
-  for(const foe of [false,true]){
+  for(const [kind,role] of [['Foe',0],...[0,1,2].flatMap(job=>['Sword','Bow','Staff'].map(type=>[type,job]))]){
+    const foe=kind==='Foe';
     g=scene.make.graphics({add:false});
     const ink=0x171632,gold=0xffc562,skin=foe?0x91cf50:0xffba80;
     const poly=(c,...a)=>{
@@ -408,8 +409,8 @@ function genTextures(scene) {
     poly(ink,35,21,46,24,61,15,57,24,68,21,54,32,39,30);
     poly(0xed3930,36,23,46,26,58,19,54,26,62,24,52,30,39,28);
     poly(ink,23,22,43,23,51,33,44,39,48,47,34,45,19,49,22,38,14,30);
-    poly(foe?0x733765:0x126565,24,25,40,25,46,34,40,38,44,44,33,42,22,46,25,36,18,30);
-    poly(foe?0xc36178:0x32bd90,24,26,38,27,31,32,37,30,29,38,24,37,21,30);
+    poly(foe?0x733765:[0x874438,0x126565,0x534993][role],24,25,40,25,46,34,40,38,44,44,33,42,22,46,25,36,18,30);
+    poly(foe?0xc36178:[0xe39e54,0x32bd90,0xa899ff][role],24,26,38,27,31,32,37,30,29,38,24,37,21,30);
     line(23,39,20,4,ink);line(28,39,6,4,gold);
     // Forward fist
     poly(ink,23,27,16,33,12,28,5,29,4,36,14,43,25,37);
@@ -431,19 +432,29 @@ function genTextures(scene) {
       poly(0xd5c8ed,42,26,49,21,54,23,47,24);
     }else{
       poly(ink,14,13,22,4,37,3,47,8,50,16,40,14,35,22,33,14,28,18,30,12);
-      poly(0x209878,18,11,24,6,36,5,45,9,47,13,35,10);
-      poly(0x71e6ac,21,10,25,6,35,6,28,8);
+      poly([0x905344,0x209878,0x6552a0][role],18,11,24,6,36,5,45,9,47,13,35,10);
+      poly([0xffda88,0x71e6ac,0xc2c3ff][role],21,10,25,6,35,6,28,8);
       poly(gold,36,10,43,1,43,7);
+      if(kind==='Bow'){
+        g.lineStyle(3,gold).beginPath().arc(30,36,26,2.12,4.16).strokePath();
+        g.lineStyle(1,0xfffbe2).lineBetween(16,14,16,58);
+        line(0,35,27,2,0xffe7ae);
+      }else if(kind==='Staff'){
+        line(8,10,4,55,ink);line(9,10,2,54,gold);
+        poly(ink,10,0,18,10,10,21,2,10);
+        poly(0xb998ff,10,3,15,10,10,17,5,10);line(8,7,3,5,0xfdf6ff);
+      }else{
       poly(ink,9,39,13,37,38,49,36,54);
       poly(0xddfaff,14,40,1,12,3,24,11,42);
       poly(0x72a9dc,1,12,9,39,12,42,4,29);
       poly(gold,6,42,18,35,19,37,7,45);
+      }
     }
     poly(ink,38,27,48,29,46,40,31,45,23,43,23,37,35,35);
     poly(skin,40,29,46,31,44,39,30,43,25,41,26,38,37,37);
     poly(0x643445,30,36,39,34,41,41,32,44);
     line(32,37,6,2,gold);
-    g.generateTexture(foe?'enemy_goblin':'player_combat',70,70);g.destroy();
+    g.generateTexture(foe?'enemy_goblin':'duelist'+role+kind,70,70);g.destroy();
   }
   // -- Chest --
   g = scene.make.graphics({add:false});
@@ -583,9 +594,9 @@ const el=id=>document.getElementById(id);
 const panel=el('panel');
 panel.oncancel=e=>{if(!bagPaused)e.preventDefault()};
 const classes=[
- {name:'Warden',hp:120,weapon:0,skill:'Cleave',desc:'Heavy sword • Sweep nearby enemies and block hits for two seconds.',color:0xffbc70},
- {name:'Ranger',hp:90,weapon:1,skill:'Volley',desc:'Longbow • Fire a fan of piercing arrows while running.',color:0x92efd1},
- {name:'Mystic',hp:80,weapon:2,skill:'Frost',desc:'Rune staff • Freeze enemies in a wide circle and shatter their guard.',color:0xb7c2ff}
+ {name:'Warden',hp:120,weapon:0,skill:'Cleave',desc:'Heavy sword • Cleave deals extra damage and halves the next hit.',color:0xffbc70},
+ {name:'Ranger',hp:90,weapon:1,skill:'Volley',desc:'Longbow • Volley packs extra damage from Dexterity.',color:0x92efd1},
+ {name:'Mystic',hp:80,weapon:2,skill:'Frost',desc:'Rune staff • Frost deals magic damage and stops the enemy for a turn.',color:0xb7c2ff}
 ];
 const catalog=[
  ['Iron blade','Sword',15,0],['Ash bow','Bow',10,0],['Rowan staff','Staff',13,0],
@@ -673,7 +684,7 @@ function itemIcon(item){
  item.icon=cvs.toDataURL();return item.icon;
 }
 function inventory(selected=hero.bag[0]??hero.gear[0]){
- if(!activeRoom)return;
+ if(!activeRoom||STATE.combatActive)return;
  if(!panel.open){
    clearControls();held.clear();saveProgress();bagPaused=true;game.loop.sleep();panel.showModal();
  }
@@ -722,7 +733,7 @@ function heal(){
  if(!hero.potions||STATE.playerHP>=STATE.playerMaxHP)return;
  hero.potions--;STATE.playerHP=Math.min(STATE.playerMaxHP,STATE.playerHP+Math.ceil(STATE.playerMaxHP*.55));saveProgress();
 }
-let skillRequested=false;
+
 const held=new Set();
 function axes(){
  const d=window.touchDir;
@@ -740,16 +751,16 @@ window.addEventListener('keydown',e=>{
 },true);
 window.addEventListener('keydown',e=>{
  if(panel.open)return;
- if(!activeRoom)return;
+ if(!activeRoom||STATE.combatActive)return;
  held.add(e.code);
  if(e.repeat)return;
  if(e.code==='KeyI')inventory();
- if(e.code==='KeyQ')skillRequested=true;
+ 
  if(e.code==='KeyH'){heal();updateVitals()}
 });
 window.addEventListener('keyup',e=>held.delete(e.code));
-window.addEventListener('blur',()=>{held.clear();skillRequested=false;saveProgress()});
-el('skill').onclick=()=>{el('skill').blur();skillRequested=true};
+window.addEventListener('blur',()=>{held.clear();saveProgress()});
+
 el('heal').onclick=()=>{el('heal').blur();heal();updateVitals()};
 
 const xpNeeded=level=>18+(level-1)*6+Math.floor((level-1)**2*.16);
@@ -790,12 +801,12 @@ function updateVitals(){
 }
 function steering(scene){
  scene.input.on('pointerdown',pointer=>{
-   if(panel.open||!activeRoom)return;
+   if(panel.open||!activeRoom||STATE.combatActive)return;
    if(STATE.showingMessage){window.touchActionJust=true;return}
    const pos=scene.cameras.main.getWorldPoint(pointer.x,pointer.y);
    if(scene.foes){
      const foe=scene.foes.find(f=>!f.dead&&Phaser.Math.Distance.Between(pos.x,pos.y,f.x,f.y)<20);
-     if(foe){scene.target=foe;scene.walkTo=null;window.touchActionJust=true;return}
+     if(foe){scene.target=foe;scene.walkTo=null;return}
    }
    scene.target=null;scene.walkTo=pos;scene.stuck=0;
  });
@@ -808,15 +819,18 @@ function drive(scene){
  if(scene.target?.dead)scene.target=null;
  const dest=scene.target||scene.walkTo;
  if(!dest)return d;
- const x=dest.x-p.x,y=dest.y-p.y;
- if(scene.target&&Math.hypot(x,y)<range()-4)return d;
+ let x=dest.x-p.x,y=dest.y-p.y;
+ if(scene.foes&&((p.x<=168&&dest.x>=215)||(p.x>=215&&dest.x<=168))){
+   if(Math.abs(p.y-120)>5)x=0; y=120-p.y
+ }else if(scene.foes&&p.x>168&&p.x<215)y=120-p.y;
+ if(scene.target&&Math.hypot(dest.x-p.x,dest.y-p.y)<34)return d;
  if(Math.abs(x)<4&&Math.abs(y)<4){scene.walkTo=null;return d}
  if(!scene.target&&scene.markX===p.x&&scene.markY===p.y&&++scene.stuck>18){scene.walkTo=null;return d}
  scene.markX=p.x;scene.markY=p.y;
  return {up:y<-3,down:y>3,left:x<-3,right:x>3};
 }
 function weaponType(){return catalog[hero.gear[0]].type}
-function range(){return {Sword:44,Bow:160,Staff:132}[weaponType()]}
+
 function damage(){
  const s=stats();
  return power()+Math.round((weaponType()==='Sword'?s.strength:weaponType()==='Bow'?s.dexterity:s.magic)*1.4);
@@ -842,6 +856,9 @@ try {
     }
     loadHero(s);
     if(hero.kills&32)STATE.phase='end';
+    const d=s.hero?.duel;
+    if(STATE.phase==='woods'&&hero.job>=0&&d&&Number.isInteger(d.id)&&d.id>=0&&d.id<=5&&!(hero.kills&(1<<d.id)))
+      hero.duel={id:d.id,turn:Math.max(1,d.turn|0),cd:Phaser.Math.Clamp(d.cd|0,0,2)};
     checkpoint=s;
     notice.textContent='Save found · '+STATE.itemCount+'/3';
   }
@@ -861,11 +878,11 @@ function saveProgress(){
 function trackRoom(scene){
   activeRoom=scene;
   el('region').textContent=STATE.phase==='end'?'Homecoming':STATE.phase==='woods'?'Thornwood':scene.houseNum?'Village cabin':'Maplehollow';
-  el('guide').textContent=STATE.phase==='end'?'Hunt again to keep your gear and face stronger enemies.':STATE.phase==='woods'?'Hold ⚔ to attack and light lanterns. Move out of red circles before they fill.':scene.houseNum?'Face the chest and press A. Walk down through the door to leave.':'Follow the gold arrow. Press A to talk, open chests, or inspect a nearby object.';
+  el('guide').textContent=STATE.phase==='end'?'Hunt again to keep your gear and face stronger enemies.':STATE.phase==='woods'?'Tap a guard to approach. Press A near blue lanterns to light them.':scene.houseNum?'Face the chest and press A. Walk down through the door to leave.':'Follow the gold arrow. Press A to talk, open chests, or inspect a nearby object.';
   el('bag').hidden=false;el('meters').hidden=false;
-  el('extras').hidden=STATE.phase!=='woods';
-  el('tips').textContent=STATE.phase==='woods'?'WASD or click to move · Hold Space to attack · Q skill · H heal · I bag':'WASD or click to move · Space to interact · I inventory';
-  actionButton.textContent=STATE.phase==='woods'?'⚔':'A';
+  el('extras').hidden=true;
+  el('tips').textContent=STATE.phase==='woods'?'WASD or click to move · Space to fight or light lanterns · H heal · I bag':'WASD or click to move · Space to interact · I inventory';
+  actionButton.textContent='A';
   updateVitals();scene.walkTo=null;scene.target=null;
   if(STATE.phase!=='end')steering(scene);
   if(checkpoint){
@@ -1695,7 +1712,7 @@ function animateWalk(scene,vx,vy){
     scene.tweens.add({targets:dust,alpha:0,x:dust.x-4,y:dust.y-4,duration:210,onComplete:()=>dust.destroy()});
   }
   scene.lastFrame=frame;
-  if(vx&&vy)p.body.velocity.normalize().scale(Math.abs(p.body.velocity.x));
+  if(vx&&vy)p.body.velocity.scale(Math.SQRT1_2);
 }
 function fireflies(scene,w,h,n){
   if(!scene.textures.exists('mote')){
@@ -1754,7 +1771,7 @@ class Woods extends Phaser.Scene{
     this.cameras.main.fadeIn(400);
   }
   makeFight(){
-    this.won=false;this.foes=[];this.shots=[];this.cool=0;this.skill=0;this.grace=1800;this.ward=0;this.target=null;
+    this.won=false;this.foes=[];this.target=null;
     this.fx=this.add.graphics().setDepth(12);
     this.report=caption(this,192,241,'',10);
     this.reportUntil=0;this.battleTime=0;
@@ -1764,14 +1781,14 @@ class Woods extends Phaser.Scene{
       const boss=i===5;
       const body=this.add.image(x,y,'enemy_goblin').setScale(boss?.69:.37).setDepth(7);
       if(!boss)body.setTint(i%2?0x98ddff:0xffb596);
-      const hp=(boss?235:42)+Math.min(100,hero.hunt)*(boss?40:8);
-      this.foes.push({x,y,i,boss,body,hp:Math.max(1,Math.min(hp,hero.wounds[i]||hp)),max:hp,wait:i*120,freeze:0,warn:0,home:x});
+      const hp=(boss?235:65+i*9)+Math.min(100,hero.hunt)*(boss?40:8);
+      this.foes.push({x,y,i,boss,body,hp:Math.max(1,Math.min(hp,hero.wounds[i]||hp)),max:hp,locked:boss});
     });
-    this.say(hero.hunt?'Hunt '+hero.hunt+' · Clear the woods':'Hold attack · Light the three lanterns');
+    this.say(hero.hunt?'Hunt '+hero.hunt+' · Clear the woods':'Light three lanterns · Defeat five guards');
     this.lastHint=null;
-    skillRequested=false;
+    
   }
-  say(t){this.lastReport=null;this.report.setText(t);this.reportUntil=this.battleTime+2300}
+  say(t){this.lastReport=null;this.report.setText(t);this.reportUntil=this.time.now+2300}
   pop(x,y,t,color='#ffdf90'){
     const a=this.add.text(x,y,t,{fontSize:'11px',fontFamily:'monospace',color,stroke:'#0b1724',strokeThickness:3}).setOrigin(.5).setDepth(19);
     this.tweens.add({targets:a,y:y-23,alpha:0,duration:730,onComplete:()=>a.destroy()});
@@ -1800,129 +1817,51 @@ class Woods extends Phaser.Scene{
       this.time.delayedCall(1400,()=>this.scene.start('Homecoming'));
     }
   }
-  fire(angle,attack,special=false){
-    const p=this.player;
-    this.shots.push({x:p.x,y:p.y,angle,attack,special,life:780,hits:new Set(),kind:special?'Bow':weaponType()});
+  challenge(f){
+    if(this.won||STATE.combatActive||f.dead||f.locked)return;
+    this.player.setVelocity(0);this.target=this.walkTo=null;
+    STATE.combatActive=true;
+    hero.duel??={id:f.i,turn:1,cd:0};
+    clearControls();held.clear();saveProgress();
+    this.scene.launch('Duel',{woods:this,f});
+    this.scene.pause();
   }
-  fight(dt,attacking){
-    const p=this.player,g=this.fx;g.clear();
-    this.battleTime+=dt;
-    for(const field of ['cool','skill','grace','ward'])this[field]=Math.max(0,this[field]-dt);
-    const dist=f=>Math.hypot(f.x-p.x,f.y-p.y);
+  field(act){
+    const g=this.fx,p=this.player;
+    g.clear();
     const alive=this.foes.filter(f=>!f.dead);
-    const bossReady=STATE.lights===7&&!alive.some(f=>!f.boss);
-    const eligible=[];
+    const ready=STATE.lights===7&&!alive.some(f=>!f.boss);
+    let nearest=null,reach=41;
     for(const f of alive){
-      f.locked=f.boss&&!bossReady;
-      if(f.locked){
-        g.lineStyle(1,0x8ce6dc,.7).strokeCircle(f.x,f.y,26);
-        f.body.setAlpha(.52);continue;
-      }
-      if(f.boss)f.body.setAlpha(1);
-      eligible.push(f);
-      f.freeze=Math.max(0,f.freeze-dt);
-      const ranged=f.i===1||f.i===3;
-      const d=dist(f),r=f.boss?34:ranged?16:20;
-      if(ranged){
-        g.lineStyle(1,0xa4e9ff).strokeCircle(f.x+9,f.y-5,3);
-        g.fillStyle(0xf3ffff).fillRect(f.x+8,f.y-6,2,2);
-      }
+      f.locked=f.boss&&!ready;
+      f.body.setAlpha(f.locked?.45:1);
+      f.body.y=f.y+1.5*Math.sin(this.time.now*.004+f.i);
+      if(f.locked)g.lineStyle(1,0x8ce6dc,.7).strokeCircle(f.x,f.y,26);
+      const d=Math.hypot(p.x-f.x,p.y-f.y);
+      if(!f.locked&&d<reach){nearest=f;reach=d}
       if(f.boss){
         g.fillStyle(0xffc95c).fillRect(f.x-7,f.y-20,15,3);
-        for(const offset of [-7,-1,5])g.fillRect(f.x+offset,f.y-24,3,5);
-      }
-      if(f.freeze){g.lineStyle(2,0x9ceeff).strokeCircle(f.x,f.y,r-3)}
-      else if(f.warn>0){
-        f.warn-=dt;
-        if(ranged){
-          g.lineStyle(1,0xffb08b,.7).lineBetween(f.x+9,f.y-5,f.ax,f.ay);
-          const t=1-Math.max(0,f.warn)/700;
-          g.fillStyle(0xffda81).fillCircle(f.x+9+(f.ax-f.x-9)*t,f.y-5+(f.ay-f.y+5)*t,3);
-        }
-        g.fillStyle(0xff6347,.23).fillCircle(f.ax,f.ay,r);
-        g.lineStyle(1,0xff9160).strokeCircle(f.ax,f.ay,r);
-        g.lineStyle(2,0xffcf88).strokeCircle(f.ax,f.ay,Math.max(1,r*(1-f.warn/700)));
-        if(f.warn<=0){
-          this.pulse(f.ax,f.ay,r,0xff704e);
-          if(!this.ward&&!this.grace&&Math.hypot(p.x-f.ax,p.y-f.ay)<r){
-            const amount=Math.max(1,(f.boss?23:10)+Math.min(hero.hunt,75)*1-defense());
-            STATE.playerHP=Math.max(0,STATE.playerHP-amount);this.grace=480;
-            this.pop(p.x,p.y-15,'−'+amount,'#ff9277');updateVitals();
-            if(!STATE.playerHP){
-              STATE.playerHP=STATE.playerMaxHP;this.grace=2800;this.target=this.walkTo=null;
-              p.body.reset(47,120);this.say('Revived at the trailhead');saveProgress();updateVitals();
-            }
-          }
-          f.wait=f.boss?440:750;
-        }
-      }else if(d<(f.boss?240:90)){
-        f.wait-=dt;
-        if(d<(ranged?86:r+5)&&f.wait<=0){f.ax=p.x;f.ay=p.y;f.warn=f.boss?600:700}
-        else if(d>(ranged?64:r*.7)){
-          let dx=p.x-f.x,dy=p.y-f.y;
-          if((p.x<170&&f.x>213)||(p.x>213&&f.x<170)){dy=120-f.y;if(Math.abs(dy)>9)dx=0}
-          const speed=(f.boss?48:32)*dt/1000/(Math.hypot(dx,dy)||1);
-          f.x+=dx*speed;f.y+=dy*speed;
-          if(f.x>167&&f.x<216)f.y=Phaser.Math.Clamp(f.y,106,133);
-          f.body.setFlipX(p.x>f.x);
-        }
-      }
-      f.body.setPosition(f.x,f.y+Math.sin(this.battleTime*.006+f.i)*1.5);
-      const w=f.boss?43:23,y=f.y-(f.boss?27:16);
-      g.fillStyle(0x101728).fillRect(f.x-w/2-1,y-1,w+2,5);
-      g.fillStyle(f.boss?0xffac54:0xf97564).fillRect(f.x-w/2,y,w*f.hp/f.max,3);
-    }
-    eligible.sort((a,b)=>dist(a)-dist(b));
-    if(this.target?.locked||this.target?.dead)this.target=null;
-    const enemy=this.target||eligible[0];
-    const angle=enemy?Math.atan2(enemy.y-p.y,enemy.x-p.x):({right:0,left:Math.PI,down:1.57,up:-1.57}[this.facing]);
-    if((attacking||this.target)&&this.cool<=0){
-      const type=weaponType();
-      this.cool=(type==='Bow'?335:type==='Sword'?390:510)/(1+stats().dexterity*.004);
-      if(type==='Sword'){
-        const arc=this.add.graphics().setPosition(p.x,p.y).setDepth(13);
-        arc.lineStyle(7,0xff9938,.32).beginPath().arc(0,0,31,angle-1.35,angle+1.32).strokePath();
-        arc.lineStyle(3,0xffedb1).beginPath().arc(0,0,35,angle-1.45,angle+1.45).strokePath();
-        this.tweens.add({targets:arc,alpha:0,rotation:.55,duration:190,onComplete:()=>arc.destroy()});
-        for(const f of eligible)if(dist(f)<=44&&Math.cos(Math.atan2(f.y-p.y,f.x-p.x)-angle)>-.2)this.hit(f,damage());
-      }else this.fire(angle,damage());
-    }
-    if(skillRequested&&this.skill<=0){
-      this.skill=4700;
-      if(hero.job===1){
-        for(let n=-2;n<=2;n++)this.fire(angle+n*.17,damage()+stats().dexterity,true);
-      }else{
-        const radius=hero.job===0?70:108;
-        this.pulse(p.x,p.y,radius,profession().color);
-        if(hero.job===0)this.ward=2000;
-        for(const f of eligible)if(dist(f)<=radius){
-          if(hero.job===2)f.freeze=2400;
-          this.hit(f,damage()+(hero.job===2?stats().magic:stats().strength)*2);
-        }
+        for(const x of [-7,-1,5])g.fillRect(f.x+x,f.y-24,3,5);
       }
     }
-    skillRequested=false;
-    for(const s of this.shots){
-      const dx=Math.cos(s.angle),dy=Math.sin(s.angle);
-      s.x+=dx*dt*.24;s.y+=dy*dt*.24;s.life-=dt;
-      if(s.kind==='Staff')g.fillStyle(0xb38bff).fillCircle(s.x,s.y,5).fillStyle(0xffffff).fillCircle(s.x,s.y,2);
-      else g.lineStyle(2,s.special?0x79ffda:0xffde88).lineBetween(s.x,s.y,s.x-dx*11,s.y-dy*11);
-      for(const f of eligible)if(!f.dead&&!s.hits.has(f)&&Math.hypot(f.x-s.x,f.y-s.y)<(f.boss?21:12)){
-        this.hit(f,s.attack);s.hits.add(f);
-        if(!s.special){s.life=0;break}
-      }
+    if(hero.duel){
+      const saved=alive.find(f=>f.i===hero.duel.id&&!f.locked);
+      if(saved)return this.challenge(saved);
+      delete hero.duel;
     }
-    this.shots=this.shots.filter(s=>s.life>0);
-    if(this.ward||this.grace)g.lineStyle(1,this.ward?0xffce76:0x98e8ff,.85).strokeCircle(p.x,p.y,16);
-    const skill=profession().skill+(this.skill?' '+Math.ceil(this.skill/1000):'');
-    if(el('skill').textContent!==skill)el('skill').textContent=skill;
-    if(this.battleTime>this.reportUntil&&this.lastReport!==skill+'/'+STATE.playerHP+'/'+hero.potions){
-      this.lastReport=skill+'/'+STATE.playerHP+'/'+hero.potions;
-      this.report.setText('HP '+STATE.playerHP+'/'+STATE.playerMaxHP+'   ·   '+skill+'   ·   Potions '+hero.potions);
-    }
-    return bossReady;
+    if(this.target?.locked){this.say('Light all lanterns and clear the guards');this.target=null}
+    if(this.target&&Math.hypot(p.x-this.target.x,p.y-this.target.y)<38)return this.challenge(this.target);
+    const i=this.lamps.findIndex((l,k)=>!(STATE.lights&(1<<k))&&Math.hypot(l.x-p.x,l.y-p.y)<28);
+    if(i>=0&&act){
+      STATE.lights|=1<<i;this.refreshLamps();gain(this,16);saveProgress();
+      this.tweens.add({targets:this.lamps[i].glow,scale:1.6,yoyo:true,duration:320});
+      this.say('Lantern lit · +16 XP');
+    }else if(nearest&&act)return this.challenge(nearest);
+    const left=alive.filter(f=>!f.boss).length;
+    if(nearest)g.lineStyle(1,0xffda8b).strokeEllipse(nearest.x,nearest.y+10,29,10);
+    this.hint.setText(i>=0&&!act?'A / Space · Light lantern':nearest?'A / Space · Fight '+foeNames[nearest.i]:ready?'Challenge the Thorn King':'Lanterns '+this.lamps.filter((_,k)=>STATE.lights&(1<<k)).length+'/3   ·   Guards '+(5-left)+'/5');
+    if(this.time.now>this.reportUntil)this.report.setText('Tap a foe or approach and press A / Space');
   }
-
   refreshLamps(){
     this.lamps.forEach(({glow,lamp},i)=>{
       glow.setTexture(STATE.lights&(1<<i)?'fireLight':'coldLight');
@@ -1943,23 +1882,176 @@ class Woods extends Phaser.Scene{
     }else if(x>167&&x<216&&((y<106&&vy<0)||(y>132&&vy>0)))vy=0;
     const speed=SPEED+Math.min(24,stats().dexterity*.45);
     p.setVelocity(vx*speed,vy*speed);animateWalk(this,vx,vy);
-    const i=this.lamps.findIndex((l,k)=>!(STATE.lights&(1<<k))&&Math.hypot(l.x-p.x,l.y-p.y)<28);
-
-    const act=window.touchActionJust||Phaser.Input.Keyboard.JustDown(this.cursors.space)||Phaser.Input.Keyboard.JustDown(this.enterKey);
+    const space=Phaser.Input.Keyboard.JustDown(this.cursors.space),enter=Phaser.Input.Keyboard.JustDown(this.enterKey);
+    const act=window.touchActionJust||space||enter;
     window.touchActionJust=false;
-    if((act||window.holding||this.cursors.space.isDown)&&i>=0){
-      STATE.lights|=1<<i;this.refreshLamps();gain(this,16);saveProgress();
-      this.tweens.add({targets:this.lamps[i].glow,scale:1.6,yoyo:true,duration:320});
-    }
-    const ready=this.fight(Math.min(delta,50),act||window.holding||this.cursors.space.isDown);
-    const hintKey=STATE.lights+8*(i+1)+32*hero.kills+2048*ready;
-    if(hintKey===this.lastHint)return;
-    this.lastHint=hintKey;
-    const count=this.lamps.filter((_,k)=>STATE.lights&(1<<k)).length;
-    const remaining=this.foes.filter(f=>!f.dead&&!f.boss).length;
-    this.hint.setText(i>=0&&!(STATE.lights&(1<<i))?'Attack to light the lantern':count<3?'Light blue lanterns  '+count+'/3 · Cross the bridge':ready?'Defeat the Thorn King · Dodge red circles':'Defeat the guards · '+remaining+' left');
+    this.field(act);
   }
 }
+const foeNames=['Briar Scout','Mist Archer','Bridge Guard','Ash Seer','Thorn Knight','Thorn King'];
+class Duel extends Phaser.Scene{
+  constructor(){super('Duel')}
+  create({woods,f}){
+    this.woods=woods;this.f=f;this.busy=false;this.index=0;this.direction=0;
+    this.oldTips=el('tips').textContent;this.oldGuide=el('guide').textContent;
+    el('tips').textContent='1 Attack · 2 Class skill · 3 Guard · 4 Potion · Arrows and Space to select';
+    el('guide').textContent='Tap a command. Guard against heavy hits to counterattack. Skills recharge in two turns.';
+    el('bag').disabled=true;el('bag').style.opacity='.4';
+    this.cameras.main.setBackgroundColor('#0a192c');
+    if(!this.textures.exists('arena')){
+    // === Detailed battle background ===
+    const bg=this.add.graphics();
+    const rng=new Phaser.Math.RandomDataGenerator(['maple']);
+    for(let y=0;y<150;y++){
+      const f=y/150;
+      bg.fillStyle((40+Math.floor(212*f))<<16|(64+Math.floor(123*f))<<8|146).fillRect(0,y,384,1);
+    }
+    bg.fillStyle(0xffebae).fillCircle(198,93,32);
+    for(let i=0;i<28;i++)bg.fillStyle(0xffdbb6,.64).fillRect(rng.between(0,384),rng.between(39,99),rng.between(18,82),rng.between(1,3));
+    for(let k=0;k<3;k++)for(let x=0;x<384;x++){
+      const y=95+k*19+Math.floor(Math.sin(.025*x+3*k)*17+Math.cos(.07*x)*6+rng.frac()*3);
+      bg.fillStyle([0x79618c,0x454c78,0x243752][k]).fillRect(x,y,1,100);
+    }
+    for(let x=0;x<384;x+=7){
+      const h=rng.between(12,42);
+      bg.fillStyle(0x142942).fillTriangle(x-9,147,x,147-h,x+10,147);
+    }
+    bg.fillStyle(0x854953).fillRect(0,147,384,110);
+    for(let y=148;y<205;y+=7)for(let x=-10;x<385;x+=42){
+      const a=x+((y/7|0)%2)*21;
+      bg.fillStyle(0xb77666).fillRect(a,y,41,6);
+      bg.fillStyle(0xf0ac72).fillRect(a,y,40,1);
+    }
+    for(const x of [93,292])bg.fillStyle(0x381f3c,.65).fillEllipse(x,174,86,13);
+
+
+    freeze(this,bg,'arena');
+    }else this.add.image(0,0,'arena').setOrigin(0);
+    for(let i=0;i<14;i++){
+      const leaf=this.add.rectangle(Phaser.Math.Between(0,384),Phaser.Math.Between(46,144),4,2,0xffc577);
+      this.tweens.add({targets:leaf,x:'-=65',y:'+=34',alpha:0,duration:1300+i*115,repeat:-1});
+    }
+    this.a=this.add.image(93,112,'duelist'+hero.job+weaponType()).setScale(1.85).setFlipX(true);
+    this.b=this.add.image(292,f.boss?109:121,'enemy_goblin').setScale(f.boss?1.96:1.6);
+    if(f.i%2&&!f.boss)this.b.setTint(0xade9ff);
+    if(f.boss)this.add.text(306,42,'♛',{fontSize:'22px',color:'#ffdf7a',stroke:'#48203b',strokeThickness:3}).setOrigin(.5);
+    for(const sprite of [this.a,this.b])this.tweens.add({targets:sprite,y:'-=2',duration:810,yoyo:true,repeat:-1});
+    this.add.rectangle(192,219,384,74,0x091924);
+    this.add.rectangle(192,182,384,2,0xd7ac68);
+    this.bars=this.add.graphics();
+    this.names=[88,296].map(x=>caption(this,x,13,'',11));
+    this.turn=caption(this,192,15,'',10);
+    this.intent=caption(this,192,48,'',11);
+    this.note=caption(this,192,196,'',11);
+    this.buttons=Array.from({length:4},(_,i)=>{
+      const x=49+i*95;
+      const box=this.add.rectangle(x,231,91,42,0x193947);
+      const label=this.add.text(x,231,'',{fontFamily:'monospace',fontSize:'12px',align:'center',lineSpacing:3}).setOrigin(.5);
+      return {box,label};
+    });
+    this.input.on('pointerdown',p=>{if(p.y>=208)this.play(Math.min(3,Math.floor(p.x/96)))});
+    this.input.keyboard.on('keydown',e=>{
+      if(e.repeat||this.busy)return;
+      const k=e.code;
+      if(['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(k))this.select(k==='ArrowLeft'||k==='ArrowUp'?-1:1);
+      const choice={Digit1:0,Digit2:1,Digit3:2,Digit4:3,KeyQ:1,KeyG:2,KeyH:3,Space:this.index,Enter:this.index}[k];
+      if(choice!==undefined){e.preventDefault();this.play(choice)}
+    });
+    this.draw();
+  }
+  update(){
+    const d=window.touchDir,dir=d.left||d.up?-1:d.right||d.down?1:0;
+    if(dir&&!this.direction&&!this.busy)this.select(dir);
+    this.direction=dir;
+    if(window.touchActionJust){window.touchActionJust=false;this.play(this.index)}
+  }
+  select(dir){this.index=(this.index+dir+4)%4;this.draw()}
+  incoming(){
+    const heavy=(hero.duel.turn+(this.f.i%2))%3===0;
+    const power=(this.f.boss?22:10+this.f.i)+Math.min(75,hero.hunt);
+    return {heavy,harm:Math.max(1,power*(heavy?2:1)-defense())};
+  }
+  skillPower(){
+    const s=stats();
+    return damage()+[s.strength,s.dexterity*2+6,s.magic+3][hero.job];
+  }
+  draw(){
+    const f=this.f,d=hero.duel,{heavy,harm}=this.incoming();
+    const g=this.bars;g.clear();
+    [STATE.playerHP,f.hp].forEach((hp,i)=>{
+      const x=6+208*i;
+      g.fillStyle(0x091924).fillRoundedRect(x,2,164,30,4);
+      g.fillStyle(0x402c3a).fillRect(x+6,22,152,6);
+      g.fillStyle(i?0xff9065:0x82e2c0).fillRect(x+6,22,152*hp/(i?f.max:STATE.playerMaxHP),6);
+      this.names[i].setText((i?foeNames[f.i]:profession().name)+'  '+hp+'/'+(i?f.max:STATE.playerMaxHP));
+    });
+    this.turn.setText('T'+d.turn);
+    this.intent.setText((heavy?'HEAVY HIT':'Strike')+' · '+harm+' damage').setColor(heavy?'#ffb475':'#ffedc2');
+    this.note.setText(heavy?'Your turn · Guard to counter!':'Your turn · Choose a command');
+    const lines=['Attack\n'+damage()+' dmg',profession().skill+'\n'+(d.cd?d.cd+' turn'+(d.cd>1?'s':''):this.skillPower()+' dmg'),'Guard\n'+(heavy?damage():Math.ceil(damage()*.25))+' dmg','Potion ×'+hero.potions+'\n+55% HP'];
+    this.buttons.forEach(({box,label},i)=>{
+      const off=i===1&&d.cd||i===3&&(!hero.potions||STATE.playerHP===STATE.playerMaxHP);
+      box.setFillStyle(i===this.index?0x36586a:0x142f40).setStrokeStyle(i===this.index?2:1,i===this.index?0xffd782:0x426378);
+      label.setText(lines[i]).setColor(off?'#8c9fa7':i===this.index?'#ffdf91':'#dbfff4');
+    });
+  }
+  play(i){
+    if(this.busy||!STATE.combatActive)return;
+    const d=hero.duel,f=this.f;
+    if(i===1&&d.cd){this.note.setText('Skill recharging · Choose another move');return}
+    if(i===3&&(!hero.potions||STATE.playerHP===STATE.playerMaxHP)){this.note.setText(hero.potions?'Already at full health':'No potions left');return}
+    this.index=i;this.draw();this.busy=true;
+    const {heavy,harm}=this.incoming();
+    const dealt=[damage(),this.skillPower(),heavy?damage():Math.ceil(damage()*.25),0][i];
+    const taken=i===2||i===1&&hero.job===2?0:i===1&&hero.job===0?Math.floor(harm/2):harm;
+    const win=dealt>=f.hp;
+    this.note.setText([catalog[hero.gear[0]].name,profession().skill,'Guard · Counter','Health potion'][i]);
+    this.tweens.add({targets:this.a,x: i===3?93:132,yoyo:true,duration:145});
+    const flash=(actor,color)=>{
+      actor.setTintFill(color);
+      this.time.delayedCall(100,()=>{actor.clearTint();if(actor===this.b&&f.i%2&&!f.boss)actor.setTint(0xade9ff)});
+    };
+    this.time.delayedCall(165,()=>{
+      if(i===3)flash(this.a,0x92ffcb);
+      else{
+        flash(this.b,i===1?profession().color:0xffeec8);
+        this.note.setText('You deal '+Math.min(f.hp,dealt)+' damage');
+        this.bars.fillStyle(0x402c3a).fillRect(220,22,152,6);
+        this.bars.fillStyle(0xff9065).fillRect(220,22,152*Math.max(0,f.hp-dealt)/f.max,6);
+        this.names[1].setText(foeNames[f.i]+'  '+Math.max(0,f.hp-dealt)+'/'+f.max);
+        const cut=this.add.rectangle(291,113,6,103,i===1?profession().color:0xffe7b0).setAngle(40);
+        this.tweens.add({targets:cut,alpha:0,scaleX:4,duration:230,onComplete:()=>cut.destroy()});
+      }
+    });
+    this.time.delayedCall(430,()=>{
+      if(win){this.leave();this.woods.hit(f,dealt);return}
+      this.tweens.add({targets:this.b,x:256,duration:125,yoyo:true});
+      this.note.setText(taken?'Enemy hits for '+taken+' HP':i===2?'Blocked!':'Frozen · Enemy skips a turn');
+      if(taken)flash(this.a,0xff9160);
+      else flash(this.b,0x9cebff);
+    });
+    // Commit both sides together so a reload can never skip the reply.
+    if(!win)this.time.delayedCall(900,()=>{
+      if(i===3){hero.potions--;STATE.playerHP=Math.min(STATE.playerMaxHP,STATE.playerHP+Math.ceil(STATE.playerMaxHP*.55))}
+      f.hp-=dealt;hero.wounds[f.i]=f.hp;
+      d.turn++;d.cd=i===1?2:Math.max(0,d.cd-1);
+      STATE.playerHP-=taken;
+      if(STATE.playerHP<=0){
+        STATE.playerHP=STATE.playerMaxHP;
+        this.woods.player.body.reset(47,120);
+        this.leave();this.woods.say('Revived · Enemy wounds remain');
+      }else{this.busy=false;this.index=0;this.draw()}
+      updateVitals();saveProgress();
+    });
+  }
+  leave(){
+    delete hero.duel;STATE.combatActive=false;clearControls();held.clear();
+    el('bag').disabled=false;el('bag').style.opacity='';el('tips').textContent=this.oldTips;el('guide').textContent=this.oldGuide;
+    this.woods.cursors.space.reset();this.woods.enterKey.reset();
+    this.scene.resume('Woods');this.scene.stop();
+  }
+}
+
 class Homecoming extends Phaser.Scene{
   constructor(){super('Homecoming')}
   create(){
@@ -2020,7 +2112,7 @@ const config = {
     default: 'arcade',
     arcade: { gravity:{y:0}, debug:false }
   },
-  scene: [BootScene, OverworldScene, HouseScene, UIScene, Woods, Homecoming],
+  scene: [BootScene, OverworldScene, HouseScene, UIScene, Woods, Duel, Homecoming],
   backgroundColor: '#080810',
 };
 
