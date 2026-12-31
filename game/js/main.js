@@ -858,7 +858,7 @@ try {
     if(hero.kills&32)STATE.phase='end';
     const d=s.hero?.duel;
     if(STATE.phase==='woods'&&hero.job>=0&&d&&Number.isInteger(d.id)&&d.id>=0&&d.id<=5&&!(hero.kills&(1<<d.id)))
-      hero.duel={id:d.id,turn:Math.max(1,d.turn|0),cd:Phaser.Math.Clamp(d.cd|0,0,2)};
+      hero.duel={id:d.id,focus:d.focus===true,turn:Math.max(1,d.turn|0),cd:Phaser.Math.Clamp(d.cd|0,0,2)};
     checkpoint=s;
     notice.textContent='Save found · '+STATE.itemCount+'/3';
   }
@@ -1895,7 +1895,7 @@ class Duel extends Phaser.Scene{
     this.woods=woods;this.f=f;this.busy=false;this.index=0;this.direction=0;
     this.oldTips=el('tips').textContent;this.oldGuide=el('guide').textContent;
     el('tips').textContent='1 Attack · 2 Class skill · 3 Guard · 4 Potion · Arrows and Space to select';
-    el('guide').textContent='Tap a command. Guard against heavy hits to counterattack. Skills recharge in two turns.';
+    el('guide').textContent='Guard a heavy hit to earn Focus. Your next attack or class skill hits 50% harder.';
     el('bag').disabled=true;el('bag').style.opacity='.4';
     this.cameras.main.setBackgroundColor('#0a192c');
     if(!this.textures.exists('arena')){
@@ -1941,6 +1941,7 @@ class Duel extends Phaser.Scene{
     this.bars=this.add.graphics();
     this.names=[88,296].map(x=>caption(this,x,13,'',11));
     this.turn=caption(this,192,15,'',10);
+    this.forecast=caption(this,192,165,'',10);
     this.intent=caption(this,192,48,'',11);
     this.note=caption(this,192,196,'',11);
     this.buttons=Array.from({length:4},(_,i)=>{
@@ -1966,14 +1967,19 @@ class Duel extends Phaser.Scene{
     if(window.touchActionJust){window.touchActionJust=false;this.play(this.index)}
   }
   select(dir){this.index=(this.index+dir+4)%4;this.draw()}
-  incoming(){
-    const heavy=(hero.duel.turn+(this.f.i%2))%3===0;
+  incoming(offset=0){
+    const heavy=(hero.duel.turn+offset+(this.f.i%2))%3===0;
     const power=(this.f.boss?22:10+this.f.i)+Math.min(75,hero.hunt);
     return {heavy,harm:Math.max(1,power*(heavy?2:1)-defense())};
   }
   skillPower(){
     const s=stats();
     return damage()+[s.strength,s.dexterity*2+6,s.magic+3][hero.job];
+  }
+  moves(){
+    const base=damage(), boost=hero.duel.focus?1.5:1;
+    return [Math.floor(base*boost),Math.floor(this.skillPower()*boost),
+      this.incoming().heavy?base:Math.ceil(base*.25),0];
   }
   draw(){
     const f=this.f,d=hero.duel,{heavy,harm}=this.incoming();
@@ -1987,8 +1993,12 @@ class Duel extends Phaser.Scene{
     });
     this.turn.setText('T'+d.turn);
     this.intent.setText((heavy?'HEAVY HIT':'Strike')+' · '+harm+' damage').setColor(heavy?'#ffb475':'#ffedc2');
-    this.note.setText(heavy?'Your turn · Guard to counter!':'Your turn · Choose a command');
-    const lines=['Attack\n'+damage()+' dmg',profession().skill+'\n'+(d.cd?d.cd+' turn'+(d.cd>1?'s':''):this.skillPower()+' dmg'),'Guard\n'+(heavy?damage():Math.ceil(damage()*.25))+' dmg','Potion ×'+hero.potions+'\n+55% HP'];
+    const next=this.incoming(1),moves=this.moves();
+    this.forecast.setText((d.focus?'FOCUS +50%   ·   ':'')+'Next: '+(next.heavy?'Heavy':'Strike')+' −'+next.harm)
+      .setColor(d.focus?'#85ffdf':'#c6dcee');
+    this.note.setText(heavy?'Guard now for a counter and Focus!':d.focus?'Focus · Attack or skill deals +50%':'Your turn · Choose a command');
+    const heal=Math.min(STATE.playerMaxHP-STATE.playerHP,Math.ceil(STATE.playerMaxHP*.55));
+    const lines=['Attack\n'+moves[0]+' dmg',profession().skill+'\n'+(d.cd?d.cd+' turn'+(d.cd>1?'s':''):moves[1]+' dmg'),'Guard\n'+moves[2]+' dmg','Potion ×'+hero.potions+'\n+'+heal+' HP'];
     this.buttons.forEach(({box,label},i)=>{
       const off=i===1&&d.cd||i===3&&(!hero.potions||STATE.playerHP===STATE.playerMaxHP);
       box.setFillStyle(i===this.index?0x36586a:0x142f40).setStrokeStyle(i===this.index?2:1,i===this.index?0xffd782:0x426378);
@@ -1996,13 +2006,13 @@ class Duel extends Phaser.Scene{
     });
   }
   play(i){
-    if(this.busy||!STATE.combatActive)return;
+    if(this.busy||!STATE.combatActive||!Number.isInteger(i)||i<0||i>3)return;
     const d=hero.duel,f=this.f;
     if(i===1&&d.cd){this.note.setText('Skill recharging · Choose another move');return}
     if(i===3&&(!hero.potions||STATE.playerHP===STATE.playerMaxHP)){this.note.setText(hero.potions?'Already at full health':'No potions left');return}
     this.index=i;this.draw();this.busy=true;
     const {heavy,harm}=this.incoming();
-    const dealt=[damage(),this.skillPower(),heavy?damage():Math.ceil(damage()*.25),0][i];
+    const dealt=this.moves()[i];
     const taken=i===2||i===1&&hero.job===2?0:i===1&&hero.job===0?Math.floor(harm/2):harm;
     const win=dealt>=f.hp;
     this.note.setText([catalog[hero.gear[0]].name,profession().skill,'Guard · Counter','Health potion'][i]);
@@ -2026,7 +2036,11 @@ class Duel extends Phaser.Scene{
     this.time.delayedCall(430,()=>{
       if(win){this.leave();this.woods.hit(f,dealt);return}
       this.tweens.add({targets:this.b,x:256,duration:125,yoyo:true});
-      this.note.setText(taken?'Enemy hits for '+taken+' HP':i===2?'Blocked!':'Frozen · Enemy skips a turn');
+      this.note.setText(taken?'Enemy hits for '+taken+' HP':i===2?(heavy?'Perfect guard · Focus +50%':'Blocked!'):'Frozen · Enemy skips a turn');
+      if(i===2&&heavy){
+        const ring=this.add.circle(93,112,40,0x70ffdf,.14).setStrokeStyle(3,0x8affde);
+        this.tweens.add({targets:ring,scale:1.65,alpha:0,duration:420,onComplete:()=>ring.destroy()});
+      }
       if(taken)flash(this.a,0xff9160);
       else flash(this.b,0x9cebff);
     });
@@ -2034,6 +2048,8 @@ class Duel extends Phaser.Scene{
     if(!win)this.time.delayedCall(900,()=>{
       if(i===3){hero.potions--;STATE.playerHP=Math.min(STATE.playerMaxHP,STATE.playerHP+Math.ceil(STATE.playerMaxHP*.55))}
       f.hp-=dealt;hero.wounds[f.i]=f.hp;
+      if(i===2&&heavy)d.focus=true;
+      else if(i<2)d.focus=false;
       d.turn++;d.cd=i===1?2:Math.max(0,d.cd-1);
       STATE.playerHP-=taken;
       if(STATE.playerHP<=0){

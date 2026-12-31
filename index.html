@@ -25,6 +25,25 @@
       .nav .menu:not(:popover-open), .nav .menu:popover-open { gap: 1.5vw; }
       .menu a:not(.btn) { font-size: .92rem; }
     }
+
+    .build-list li:last-child a {background:linear-gradient(125deg,#161a3d,#334782);color:white}
+    .build-list li:last-child p {color:#eeecff}
+    .build-list li:last-child .build-where {color:#ffce99}
+    #pay {scroll-margin-top:6rem;display:grid;grid-template-columns:1fr 1.2fr;gap:clamp(1rem,4vw,4rem);align-items:center;
+      background:radial-gradient(ellipse at 0 100%,#50467c,transparent 70%),var(--ink);color:white;
+      padding:clamp(1.2rem,4vw,4rem);border-radius:1.5rem;margin:0 auto 5rem;width:min(var(--max),calc(100% - 2 * var(--gutter)))}
+    #pay h2,#pay h3 {color:inherit}
+    #pay p {margin:1rem 0;line-height:1.45}
+    #pay small {color:#ffce99;letter-spacing:.13em;font-weight:700}
+    #pay article {background:white;color:var(--ink);border-radius:1rem;padding:clamp(1rem,2vw,2rem);min-width:0}
+    #pay h3 {font-size:1.4rem}
+    #pay code {display:block;overflow-wrap:anywhere;user-select:all;background:var(--haze);padding:.8rem;font:15px/1.5 monospace;border-radius:.6rem}
+    #pay summary {cursor:pointer;padding:.8rem 0;text-decoration:underline}
+    #pay img {width:min(100%,228px);margin:auto;display:block;image-rendering:pixelated}
+    #pay button {background:var(--dusk);color:white;cursor:pointer;border:none}
+    #pay .actions {display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+    #pay :focus-visible {outline:3px solid #dc782b;outline-offset:3px}
+    @media(max-width:800px){#pay {grid-template-columns:minmax(0,1fr)}}
   </style>
   <script type="application/ld+json">
   {
@@ -56,7 +75,7 @@
       <button class="menu-btn" popovertarget="menu" aria-label="Open menu">Menu</button>
       <ul id="menu" class="menu" popover>
         <li><a href="#services">Services</a></li>
-        <li><a href="#how">How it works</a></li>
+        <li><a href="#pay">Payments</a></li>
         <li><a href="#about">About</a></li>
         <li><a href="/game/">The Journey</a></li>
         <li><a href="/beacon/">Beacon Bay</a></li>
@@ -81,6 +100,7 @@
           <div class="actions">
             <a class="btn btn-light" href="mailto:hello@greenmountainfog.com?subject=Help%20request">Email Noah</a>
             <a class="btn btn-outline-light" href="#services">See services</a>
+            <a class="btn btn-outline-light" href="#pay">Pay or tip</a>
           </div>
         </div>
 
@@ -195,14 +215,64 @@
         <li>
           <a href="/game/">
             <h3>The Journey</h3>
-            <p>A small pixel-art adventure through the Green Mountains, playable right in your browser.</p>
-            <span class="build-where">Play The Journey</span>
+            <p>Read your enemy’s next move, time a counter and challenge the Thorn King in this turn-based Vermont adventure.</p>
+            <span class="build-where">Play The Journey →</span>
           </a>
         </li>
       </ul>
     </section>
 
     <!-- CONTACT: the same window, fully clear -->
+    <section id="pay" aria-labelledby="pay-title">
+      <div>
+        <small>GREEN MOUNTAIN FOG</small>
+        <h2 id="pay-title">Pay or leave a tip</h2>
+        <p>For a service visit, confirm the invoice number and exact XMR amount with me before sending. I’ll confirm receipt by email.</p>
+        <p>Enjoyed The Journey or Beacon Bay? Tips are optional and both games are free.</p>
+        <div class="actions" id="billing">
+          <a class="btn btn-light" href="mailto:hello@greenmountainfog.com?subject=Invoice%20question">Ask about an invoice</a>
+        </div>
+        <p>Bitcoin (BTC) · Coming soon</p>
+      </div>
+      <article>
+        <h3>Monero (XMR)</h3>
+        <p>Use the Monero main network only. Check the full address in your wallet. Transfers are irreversible.</p>
+        <code id="xmr">85wAZM9WmVzCsrUgoP4xtAe3mYfUKSdJgGiWzzycbGxr1LW8pApBxkj7FKtVGAe4R8LskkZyKKQHgGuge7TLaemmRQ5Bcxu</code>
+        <div class="actions">
+          <button class="btn" id="copy-xmr" type="button" hidden>Copy address</button>
+          <a href="monero:85wAZM9WmVzCsrUgoP4xtAe3mYfUKSdJgGiWzzycbGxr1LW8pApBxkj7FKtVGAe4R8LskkZyKKQHgGuge7TLaemmRQ5Bcxu">Open wallet ↗</a>
+        </div>
+        <span role="status" id="copy-status"></span>
+        <details><summary>Show wallet QR code</summary>
+          <img alt="Monero address shown above" loading="lazy" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeoAAAHqAQAAAADjFjCXAAAEL0lEQVR4nO2dTY6jMBCFX40tZWlukKPAzVpzpL4BHCUHaAmWkUBvFmVj0jOrQKs7w6tFBIZPTqRSlevHjhE7ZPi1hwaECxcuXLhw4cKFH4tblgjrJjPrfCzCrAEw1AdTebU7bnbhZ8NBkkRLkhwDgUSSnEGOwa/Q+lV+ZUP0L/3bhX83XiwcOS6GoQHMrjOsQyB/X2cAWAxANoLHzi783Lh1gBs3tCOAoVnMuikCQKA//brZhZ8TZz9d6Go2NIuRtwi0vLvqsf/a2YWfC09kVql0N/Zpdg2zLpEAAtljKU6Y88GzCz8lPpiZWQNYV2ydvd0uBKYIYIqwDoEAFg9hD51d+Mlwjwu2ZbFUDNnQBLjpw7QY8+1jBe2lf7vw78JL5mSEu1T2CASKhwVWD+tJkzGQfZqhzInwA/Csax65AoC9jQB5M0M7Atalu1mHxbLrPXR24afCs63LfjWQvccV5YpjsX9tTRCvSWPZOuHP465m5AzrfHwxtONi5jFEum8TxMP1roqY8D1S61vICZJQKmJlLHvd9PCebJ3wvfjQ1DzcYl7utwb51mWKYF9SxdYdOLvwk+Grrcvl/lz9H/96xce8S4CKYYXvktpLUmLYUJSQuV6x6TRxSeo5Eb5LaliKx3VdaQHYdj8VSxikdcKPwBeroSqGJrBcbdd1aG9m27Ef8uWFvxa+sXWb8HWToCs9T9kJA1C+Tvgx67q++lAAtQ5WnGtd4RX9k4cV/rxs6rBeh0gzihLW1Vz+KEYQimGF78YfeukAeNKu+au12DoshuFK1WGF78bNriQGiwCmC9HW1jqgdJ9MF9Z2zzz2E7688JfD1303SwTShxEADIChHRsjpgYYujADaYa1twhrxyXykNmFnxn37RGYIuyNd0NbcnPwkALwopmPDc26b+cnfHnhL4dvMyd5F2wOKfLTEbnnzpMricwhhaIJ4c9KrJcGBBrSHK0dFwDpIxoSYUCYMVzvBiDO1lJZYuG7pGZOai9xyQ2HhzrsehSA6rDC9+EbW4f2/UJfvg0dchsn0gjLncaLAekDABRNCN8lm56TlqutKyu82vhUXymVM9k64btw67BYbtlMZN4Am4rqDde1QDHFf+A7Zxd+NvwfLZvrog1r4ZWlStYn2Trhx1X/y9FhNWmyKtem+wTARjuldcKfEz5KXtyt7U51t+JqBHOsK60T/rS4NmXJ1uyhb710EK89d959Ilsn/HnZLOS2Z3WuXpf5o2yoqOZQWid8J/5wVqf5wRJjYN6eOEW4Xx3qcU5Hzi78XHj8dG/uZqcG8GTwdKG17/kpgSVysPUUqJf+7cJ/Dp5mP5K43vqSzosWTXml+5rZhZ8B/7yuK5m7mqDbZk5K5k7RhPBd8jmG9ZPs1vPr2pLDK0cSh1Igk9YJf1ZM/14nXLhw4cKFCxf+X+B/ANn0AEm1EGdvAAAAAElFTkSuQmCC">
+        </details>
+      </article>
+    </section>
+    <script>
+    (() => {
+      const stripeLink = ''; // Live customer-entered USD Payment Link only.
+      if (/^https:\/\/buy\.stripe\.com\/[a-zA-Z0-9]+$/.test(stripeLink)) {
+        const link = document.createElement('a');
+        link.href = stripeLink;
+        link.className = 'btn btn-light';
+        link.textContent = 'Pay by card via Stripe';
+        document.getElementById('billing').prepend(link);
+      }
+      const copy = document.getElementById('copy-xmr');
+      copy.hidden = false;
+      copy.onclick = async () => {
+        const status = document.getElementById('copy-status');
+        const code = document.getElementById('xmr');
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          status.textContent = 'Address copied. Check it in your wallet.';
+        } catch {
+          window.getSelection().selectAllChildren(code);
+          status.textContent = 'Use Copy on the selected address.';
+        }
+      };
+    })();
+    </script>
     <section class="contact" id="contact" aria-labelledby="contact-title">
       <img class="contact-scene" src="/images/scene.svg" alt="" width="1600" height="900" loading="lazy" decoding="async">
       <div class="contact-inner">
@@ -215,7 +285,7 @@
 
   <footer class="footer">
     <p>© 2026 Green Mountain Fog, Burlington, Vermont</p>
-    <p><a href="/beacon/">Beacon Bay</a> &nbsp;·&nbsp; <a href="/game/">The Journey</a></p>
+    <p><a href="#pay">Payments</a> &nbsp;·&nbsp; <a href="/beacon/">Beacon Bay</a> &nbsp;·&nbsp; <a href="/game/">The Journey</a></p>
   </footer>
 
   <script src="/js/site.js" defer></script>
