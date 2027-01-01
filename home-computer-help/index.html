@@ -14,8 +14,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#171c42">
 <link rel="icon" href="/images/favicon.svg">
-<link rel="stylesheet" href="/css/support.css">
-<script src="/js/support.js" defer></script>
+<link rel="stylesheet" href="/css/support.css?v=topics">
+<script src="/js/support.js?v=topics" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Service", "@id": "https://greenmountainfog.com/home-computer-help/#service", "name": "Home computer help", "description": "Get help with a slow computer, a new iPhone, missing email or a device transfer. Book a one-on-one session in Burlington, Vermont or ask about remote help.", "url": "https://greenmountainfog.com/home-computer-help/", "provider": {"@type": "Organization", "@id": "https://greenmountainfog.com/#organization", "name": "Green Mountain Fog", "url": "https://greenmountainfog.com/"}, "areaServed": [{"@type": "City", "name": "Burlington, Vermont"}, {"@type": "State", "name": "Vermont"}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Green Mountain Fog", "item": "https://greenmountainfog.com/"}, {"@type": "ListItem", "position": 2, "name": "Home computer help", "item": "https://greenmountainfog.com/home-computer-help/"}]}]}</script>
 </head>
 <body>
@@ -23,14 +23,14 @@
 <section><small>Burlington · Vermont</small><h1>Mac, PC and iPhone help at home</h1><p>A new phone is only useful once you can find your photos, read your mail and call the people you care about. We’ll start with the thing you want to do and practice it together.</p>
 <a class="cta" href="#request">Request help ↓</a></section></header>
 <main>
-<article><small>Home computer help</small><h2>What we can do together</h2><section><h3>Moving to a new device</h3><p>Bring both devices and their chargers. We’ll check what you want to carry over, move it, then open a few favorite photos, contacts and messages on the new device together.</p></section>
-<section><h3>An inbox that’s out of sync</h3><p>Pick one message you see on your phone but can’t find on your computer. We’ll use it to trace which account and folder each device is showing, then send a test message.</p></section>
-<section><h3>A slow Mac or PC</h3><p>Show me when things slow down. We’ll look at startup items, available storage and the apps you use most. You decide which files to keep, move or remove.</p></section>
+<article><small>Home computer help</small><h2>What we can do together</h2><section id="transfer"><h3>Moving to a new device</h3><p>Bring both devices and their chargers. We’ll check what you want to carry over, move it, then open a few favorite photos, contacts and messages on the new device together.</p><a class="topic-link" href="#request">Request help with this ↓</a></section>
+<section id="email"><h3>An inbox that’s out of sync</h3><p>Pick one message you see on your phone but can’t find on your computer. We’ll use it to trace which account and folder each device is showing, then send a test message.</p><a class="topic-link" href="#request">Request help with this ↓</a></section>
+<section id="storage"><h3>A slow Mac or PC</h3><p>Show me when things slow down. We’ll look at startup items, available storage and the apps you use most. You decide which files to keep, move or remove.</p><a class="topic-link" href="#request">Request help with this ↓</a></section>
 
-<h3>Do I need a home visit?</h3><p>Email and settings questions often work well remotely. For a transfer between devices or a hands-on lesson, include your Vermont town so we can talk about meeting in person. I handle software and setup. Screen and battery replacements are outside my services.</p></article>
+<h3 id="lesson">Do I need a home visit?</h3><p>Email and settings questions often work well remotely. For a transfer between devices or a hands-on lesson, include your Vermont town so we can talk about meeting in person. I handle software and setup. Screen and battery replacements are outside my services.</p></article>
 <aside id="request" aria-labelledby="request-title"><small>Green Mountain Fog</small><h2 id="request-title">Tell me what’s going on</h2>
 <div id="choices" hidden><label for="device">Device</label><select id="device"><option>Mac</option><option>Windows PC</option><option>iPhone</option><option>Several devices</option></select>
-<label for="issue">What do you need help with?</label><select id="issue"><option>New device or transfer</option><option>Email or sync</option><option>Speed or storage</option><option>One-on-one lesson</option></select></div>
+<label for="issue">What do you need help with?</label><select id="issue"><option data-topic="transfer">New device or transfer</option><option data-topic="email">Email or sync</option><option data-topic="storage">Speed or storage</option><option data-topic="lesson">One-on-one lesson</option></select></div>
 <p>Open a draft in your email app and add the details before sending. Leave out passwords, codes and payment information.</p>
 <a class="cta" id="draft" href="mailto:hello@greenmountainfog.com?subject=Home%20computer%20help">Open email draft ↗</a>
 <p>Or email <a href="mailto:hello@greenmountainfog.com">hello@greenmountainfog.com</a></p></aside></main>
