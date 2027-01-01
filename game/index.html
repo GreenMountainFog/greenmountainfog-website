@@ -3,6 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/images/favicon.svg">
+<link rel="preload" as="script" href="js/main.js?v=frostbell-2">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <meta name="theme-color" content="#091924">
 <title>The Journey: Eclipse | Free Turn-Based Browser RPG</title>
   <link rel="canonical" href="https://greenmountainfog.com/game/">
@@ -166,10 +168,25 @@ body{grid-template-columns:minmax(0,1fr)}header,footer,#meters,#bars{min-width:0
 #collection table{width:100%;font:14px/1.35 system-ui;border-collapse:collapse;text-align:left}
 #collection td,#collection th{padding:6px 3px;border-bottom:1px solid var(--line)}
 .owned{color:var(--mint)}.missing{color:#afc0ca}
+#pace{color:var(--mint);min-width:38px}
+#pace[aria-pressed=true]{color:var(--gold)}
+#opening{position:absolute;inset:0;z-index:6;background:#091924;text-align:center;display:grid;align-content:center;justify-items:center;padding:1rem;overflow:auto}
+#opening h1{color:var(--gold);font:clamp(1.75rem,6vw,3rem) Georgia;margin:0}
+#opening p{font:1rem/1.5 system-ui;max-width:44ch}
+#opening a{color:var(--mint);text-decoration:underline}
+.readout{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
-<header><a href="/">‹ Home</a><a id="manual" href="/game/guide/" target="_blank" rel="noopener" aria-label="Open player guide in new tab">?</a><button id="fps" aria-label="Toggle ten-second frame rate check" aria-pressed="false">– FPS</button><output id="timing" hidden></output><small id="status">Local save</small><a href="?trial" id="trial">Peak Trial</a><button hidden id="bag">Bag</button><button id="reset">New game</button></header>
+<header><a href="/">‹ Home</a><a id="manual" href="/game/guide/" target="_blank" rel="noopener" aria-label="Open player guide in new tab">?</a><button id="fps" aria-label="Toggle ten-second frame rate check" aria-pressed="false">– FPS</button><output id="timing" hidden></output><small id="status">Local save</small><a href="?trial" id="trial">Peak Trial</a><button hidden id="pace" aria-pressed="false" aria-label="Double battle speed">1×</button><button hidden id="bag">Bag</button><button id="reset">New game</button></header>
 <div id="meters" hidden><span id="vital"></span><div id="bars"><div id="life"></div><div id="xp"></div></div><button id="route" hidden>Guide</button><button id="peak" hidden>Lantern Peak</button><button id="hunt" hidden>Hunt again</button></div>
-<div id="game-container"><div id="region">The Journey</div><div id="guide">Tap the scene or press A to skip the flight.</div><div id="levelup" hidden></div></div>
+<main id="game-container" aria-label="The Journey, turn-based role-playing game">
+<section id="opening">
+<h1>The Journey</h1>
+<p>Choose a Warden, Ranger or Mystic. Light the lanterns in Thornwood and battle three bosses on Lantern Peak.</p>
+<a href="/game/guide/">Read the player guide</a>
+<p id="load-message">Loading the adventure…</p>
+<noscript>Enable JavaScript to play.</noscript>
+</section>
+<div class="readout" role="status" aria-live="polite" aria-atomic="true" id="battle-summary"></div><div id="region">The Journey</div><div id="guide">Tap the scene or press A to skip the flight.</div><div id="levelup" role="status" hidden></div></main>
 <footer>
 <div id="pad" aria-label="Movement pad"><b data-d="up">▲</b><b data-d="left">◀</b><b data-d="right">▶</b><b data-d="down">▼</b></div>
 <span id="tips">Enter to begin · Click or tap to skip the flight</span>
@@ -178,6 +195,10 @@ body{grid-template-columns:minmax(0,1fr)}header,footer,#meters,#bars{min-width:0
 </div></footer>
 <dialog id="panel" aria-labelledby="heading"></dialog>
 <script>
+const slowLoad=setTimeout(()=>{
+  const note=document.getElementById('load-message');
+  if(note)note.innerHTML='Still loading? Check your connection and <a href="">reload the game</a>.';
+},12000);
 const pad=document.querySelector('#pad'), actionButton=document.querySelector('#action');
 window.touchDir={};
 window.touchActionJust=false;
@@ -212,6 +233,6 @@ window.addEventListener('blur',clearControls);
 document.addEventListener('visibilitychange',clearControls);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
-<script src="js/main.js?v=frostbell-1"></script>
+<script src="js/main.js?v=frostbell-2"></script>
 </html>
 

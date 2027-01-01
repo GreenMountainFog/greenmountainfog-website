@@ -1065,6 +1065,8 @@ document.getElementById('reset').onclick=function(){
 class BootScene extends Phaser.Scene {
   constructor() { super('BootScene'); }
   create() {
+    clearTimeout(slowLoad);
+    el('opening').hidden=true;
     genTextures(this);
     const cx=192, sky=this.add.graphics();
     const rng=new Phaser.Math.RandomDataGenerator(['evergreen']);
@@ -2057,6 +2059,18 @@ class Woods extends Phaser.Scene{
   }
 }
 const foeNames=['Briar Scout','Mist Archer','Bridge Guard','Ash Seer','Thorn Knight','Thorn King','Rime Wolf','Dusk Owl','Ember Stag','Veil Drake','Bell Knight'];
+let fastBattle=false;
+try{fastBattle=localStorage.getItem('gmf.journey.fast')==='1'}catch{}
+function syncPace(){
+ const button=el('pace');
+ button.textContent=fastBattle?'2×':'1×';
+ button.setAttribute('aria-pressed',String(fastBattle));
+}
+el('pace').onclick=()=>{
+ el('pace').blur();
+ fastBattle=!fastBattle;syncPace();
+ try{localStorage.setItem('gmf.journey.fast',fastBattle?'1':'0')}catch{}
+};
 class Duel extends Phaser.Scene{
   constructor(){super('Duel')}
   create({woods,f}){
@@ -2065,7 +2079,7 @@ class Duel extends Phaser.Scene{
     this.oldTips=el('tips').textContent;this.oldGuide=el('guide').textContent;
     el('tips').textContent='1 Attack · 2 Class skill · 3 Guard · 4 Potion · Arrows and Space to select';
     el('guide').textContent='Skills and heavy counters each earn 1 Focus. At 2, Attack becomes Flare for double damage.';
-    el('bag').disabled=true;el('bag').style.opacity='.4';
+    el('bag').hidden=true;el('pace').hidden=false;syncPace();
     this.cameras.main.setBackgroundColor('#0a192c');
     if(f.peak)peakBackdrop(this);
     else if(!this.textures.exists('arena')){
@@ -2186,6 +2200,7 @@ class Duel extends Phaser.Scene{
     });
     this.turn.setText('T'+d.turn);
     const charged=d.focus===2;
+    const battleLabel='Turn '+d.turn+'. '+foeNames[f.i]+', '+f.hp+' HP. '+(heavy?'Heavy hit':open?'Exposed':this.incoming().ward?'Ward':'Strike')+', '+harm+' incoming. You have '+STATE.playerHP+' HP. Focus '+d.focus+' of 2. ';
     if(this.dial)this.dial.forEach((tick,k)=>tick.setFillStyle(k===(d.turn-1)%4?0xffe192:0x21315a));
     this.intent.setText((open?'EXPOSED':heavy?(f.i===10?'CHIME':f.i===9?'DIVE':'HEAVY HIT'):this.incoming().ward?'WARD':'Strike')+' · '+harm+' damage').setColor(heavy?'#ffb475':'#ffedc2');
     const moves=this.moves();
@@ -2200,6 +2215,7 @@ class Duel extends Phaser.Scene{
     const lines=[(charged?'Flare':'Attack')+'\n'+moves[0]+' dmg',profession().skill+'\n'+(d.cd?d.cd+' turn'+(d.cd>1?'s':''):moves[1]+' dmg'),'Guard\n'+(heavy?moves[2]+' dmg':Math.ceil(harm*.25)+' HP lost'),'Potion ×'+hero.potions+'\n'+(net>0?'+':'')+net+' net HP'];
     const preview=forecasts[this.index];
     el('guide').textContent='Focus '+d.focus+'/2 · '+(this.index===1&&d.cd?'Skill recharging':this.index===3&&(!hero.potions||STATE.playerHP===STATE.playerMaxHP)?'Potion unavailable':preview.win?'Finishing blow':preview.after<=0?'This move leads to defeat':preview.after+' HP after this turn');
+    const choices=[];
     this.buttons.forEach(({box,label},i)=>{
       const off=i===1&&d.cd||i===3&&(!hero.potions||STATE.playerHP===STATE.playerMaxHP);
       box.setFillStyle(i===this.index?0x36586a:0x142f40).setStrokeStyle(i===this.index?2:1,i===this.index?0xffd782:0x426378);
@@ -2211,8 +2227,10 @@ class Duel extends Phaser.Scene{
         box.setFillStyle(color);
         lines[i]=lines[i].split('\n')[0]+'\n'+(result.win?'WIN':'KO risk');
       }
+      choices.push((this.index===i?'Selected ':'')+(i+1)+'. '+lines[i].replace('\n',', ')+(off?', unavailable':''));
       label.setText(lines[i]).setColor(off?'#8c9fa7':i===this.index?'#ffdf91':'#dbfff4');
     });
+    el('battle-summary').textContent=battleLabel+choices.join('. ');
   }
   play(i){
     if(this.busy||!STATE.combatActive||!Number.isInteger(i)||i<0||i>3)return;
@@ -2224,6 +2242,9 @@ class Duel extends Phaser.Scene{
     const {dealt,taken,win,after}=this.forecast(i);
     const flare=i===0&&d.focus===2;
     this.note.setText([flare?'Solar Flare':catalog[hero.gear[0]].name,profession().skill,heavy?'Guard · Counter':'Brace · Reduced damage','Health potion'][i]);
+    // Sample the preference once per move. Changes during a hit apply next turn.
+    const speed=fastBattle?2:1;
+    this.tweens.timeScale=speed;
     const reduced=lowMotion.matches;
     if(!reduced)this.tweens.add({targets:this.a,x:i===3||!dealt?93:132,yoyo:true,duration:145});
     if(!reduced&&flare){
@@ -2243,9 +2264,9 @@ class Duel extends Phaser.Scene{
     }
     const flash=(actor,color)=>{
       actor.setTintFill(color);
-      this.time.delayedCall(100,()=>{actor.clearTint();if(actor===this.b&&!f.peak&&f.i%2&&!f.boss)actor.setTint(0xade9ff)});
+      this.time.delayedCall(100/speed,()=>{actor.clearTint();if(actor===this.b&&!f.peak&&f.i%2&&!f.boss)actor.setTint(0xade9ff)});
     };
-    this.time.delayedCall(165,()=>{
+    this.time.delayedCall(165/speed,()=>{
       if(i===3||!dealt)flash(this.a,0x92ffcb);
       else{
         flash(this.b,i===1?profession().color:0xffeec8);
@@ -2273,7 +2294,7 @@ class Duel extends Phaser.Scene{
         }
       }
     });
-    this.time.delayedCall(430,()=>{
+    this.time.delayedCall(430/speed,()=>{
       if(win){this.leave();this.woods.hit(f,dealt);return}
       if(!reduced&&f.i===10&&heavy){
         for(const radius of [12,23]){
@@ -2296,7 +2317,7 @@ class Duel extends Phaser.Scene{
       else flash(this.b,0x9cebff);
     });
     // Commit both sides together so a reload can never skip the reply.
-    if(!win)this.time.delayedCall(900,()=>{
+    if(!win)this.time.delayedCall(900/speed,()=>{
       if(i===3)hero.potions--;
       f.hp-=dealt;if(f.peak)hero.peak.wound=f.hp;else hero.wounds[f.i]=f.hp;
       if(i===0&&d.focus===2)d.focus=0;
@@ -2314,7 +2335,7 @@ class Duel extends Phaser.Scene{
   }
   leave(){
     delete hero.duel;STATE.combatActive=false;clearControls();held.clear();
-    el('bag').disabled=false;el('bag').style.opacity='';el('tips').textContent=this.oldTips;el('guide').textContent=this.oldGuide;
+    el('bag').hidden=false;el('pace').hidden=true;el('battle-summary').textContent='';el('tips').textContent=this.oldTips;el('guide').textContent=this.oldGuide;
     el('route').hidden=STATE.phase!=='woods';
     this.woods.cursors.space.reset();this.woods.enterKey.reset();
     this.scene.resume(this.woods.scene.key);this.scene.stop();

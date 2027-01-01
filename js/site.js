@@ -19,17 +19,27 @@
   if (hint && !finePointer) hint.textContent = "Swipe sideways to wipe the window";
 
   // Scroll clears the glass: --clear goes 0 → 1 over the hero's extra height.
+  let previousClear, scrollFrame;
   const onScroll = () => {
+    scrollFrame = 0;
+    if (!hero || !stage) return;
     const r = hero.getBoundingClientRect();
     const span = Math.max(1, r.height - innerHeight);
     const clear = Math.min(1, Math.max(0, -r.top / (span * 0.85)));
-    stage.style.setProperty("--clear", clear.toFixed(4));
+    const next = clear.toFixed(4);
+    if (next === previousClear) return;
+    previousClear = next;
+    stage.style.setProperty("--clear", next);
     nav.classList.toggle("is-solid", r.bottom < innerHeight * 0.35 || clear > 0.92);
   };
 
+  const scheduleScroll = () => {
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(onScroll);
+  };
   const ctx = canvas?.getContext("2d");
   if (!hero || !stage || !ctx) {
-    if (hero) addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    if (hero) addEventListener("scroll", scheduleScroll, { passive: true });
     return;
   }
 
@@ -84,9 +94,11 @@
     const nw = Math.round(r.width), nh = Math.round(r.height);
     // mobile browsers resize slightly as the address bar slides; don't re-fog for that
     if (force !== true && nw === W && Math.abs(nh - H) < 140) return;
+    if (!nw || !nh || !scene.naturalWidth) return;
     W = nw; H = nh;
     sx = (parseFloat(getComputedStyle(stage).getPropertyValue("--sx")) || 50) / 100;
-    dpr = Math.min(devicePixelRatio || 1, 1.5);
+    // The sharp scene stays full resolution. Bound each blurred surface to 1.5 MP.
+    dpr = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1500000 / (W * H)));
     canvas.width = W * dpr; canvas.height = H * dpr;
     mask.width = W * dpr; mask.height = H * dpr;   // resizing clears it: the glass re-fogs
     buildFog();
@@ -130,18 +142,20 @@
     stamp(x, y, 0.45);
     last = { x, y };
     lastWipe = performance.now();
+    lastFade = 0;
     dirty = true;
     kick();
   };
   const hideHint = () => { if (hint) hint.style.translate = "-50% 200%"; };
 
   // Fog creeps back over about ten seconds after the last wipe.
-  let frame = 0;
+  let lastFade = 0, fadeTimer = 0;
   const tick = () => {
     raf = 0;
     if (!visible) return;
     const since = performance.now() - lastWipe;
-    if (!reduceMotion && since > 1200 && ++frame % 4 === 0) {
+    if (!reduceMotion && since > 1200 && since - lastFade >= 60) {
+      lastFade = since;
       mctx.globalCompositeOperation = "destination-out";
       mctx.fillStyle = "rgba(0,0,0,0.035)";
       mctx.fillRect(0, 0, mask.width, mask.height);
@@ -153,16 +167,21 @@
       return;
     }
     if (dirty) { render(); dirty = false; }
-    if (!reduceMotion || since < 100) kick();
+    if (!reduceMotion && !fadeTimer) {
+      fadeTimer = setTimeout(() => { fadeTimer = 0; kick(); }, Math.max(65, 1201 - since));
+    }
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
 
+  let interacted = false;
   const toLocal = (e) => {
     const r = stage.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   };
   stage.addEventListener("pointermove", (e) => {
     if (e.pointerType === "mouse" || e.buttons || e.pointerType === "pen" || e.pointerType === "touch") {
+      if (!fogLayer) return;
+      if (!interacted) { interacted = true; last = null; }
       wipeTo(...toLocal(e));
       if (e.isTrusted) hideHint();
     }
@@ -173,7 +192,7 @@
 
   // The opening moment: one slow swipe across the sunset, so people see the glass is wipeable.
   const introWipe = () => {
-    if (reduceMotion) return;
+    if (reduceMotion || interacted || !visible) return;
     const t0 = performance.now(), dur = 1500;
     const path = (t) => {
       const x = W * (0.5 + 0.42 * t);
@@ -181,6 +200,7 @@
       return [x, y];
     };
     const run = (now) => {
+      if (interacted || !visible) return;
       const t = Math.min(1, (now - t0) / dur);
       const e = 1 - Math.pow(1 - t, 3);
       wipeTo(...path(e));
@@ -189,7 +209,7 @@
     requestAnimationFrame(run);
   };
 
-  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) kick(); }).observe(stage);
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible && lastWipe) kick(); }).observe(stage);
 
   const start = () => {
     resize(true);
@@ -201,8 +221,8 @@
   else scene.addEventListener("load", start, { once: true });
 
   let rt;
-  addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(resize, 150); });
-  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(resize, 150); scheduleScroll(); });
+  addEventListener("scroll", scheduleScroll, { passive: true });
   onScroll();
 
   function mulberry(a) {

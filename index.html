@@ -16,7 +16,8 @@
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@300..800&family=Young+Serif&display=swap">
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@300..800&family=Young+Serif&display=swap">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@300..800&family=Young+Serif&display=swap"></noscript>
   <link rel="preload" as="image" href="/images/scene.svg" fetchpriority="high">
   <link rel="stylesheet" href="/css/site.css">
   <style>
@@ -30,7 +31,8 @@
     .questions details{border-top:1px solid var(--line);padding:1rem 0}
     .questions summary{font-weight:700;cursor:pointer;color:var(--dusk)}
     .questions p{margin:.75rem 0}
-  .service-col a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;color:var(--dusk)}
+  .quote a{text-decoration:underline;text-underline-offset:.19em;color:inherit}
+    .service-col a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;color:var(--dusk)}
   </style>
   <script type="application/ld+json">
 {
@@ -151,12 +153,12 @@
         <p>Most calls start with one of these. All of them are fixable.</p>
       </div>
       <ul class="quotes">
-        <li class="quote"><q>A pop-up said my computer was infected, and I called the number.</q><span>Scam recovery and malware cleanup</span></li>
-        <li class="quote"><q>My laptop takes ten minutes to start and says the disk is full.</q><span>Speed and storage cleanup</span></li>
-        <li class="quote"><q>My email shows up on my phone but not on my computer.</q><span>Email setup and sync</span></li>
-        <li class="quote"><q>I got a new iPhone and I’m afraid of losing my photos.</q><span>Setup and transfer</span></li>
-        <li class="quote"><q>We open Saturday and the card reader won’t talk to the register.</q><span>Point-of-sale setup</span></li>
-        <li class="quote"><q>I use the same password for everything. Is that bad?</q><span>Security hardening</span></li>
+        <li class="quote"><q>A pop-up said my computer was infected, and I called the number.</q><span><a href="/scam-recovery/">Scam recovery and malware cleanup →</a></span></li>
+        <li class="quote"><q>My laptop takes ten minutes to start and says the disk is full.</q><span><a href="/home-computer-help/">Speed and storage cleanup →</a></span></li>
+        <li class="quote"><q>My email shows up on my phone but not on my computer.</q><span><a href="/home-computer-help/">Email setup and sync →</a></span></li>
+        <li class="quote"><q>I got a new iPhone and I’m afraid of losing my photos.</q><span><a href="/home-computer-help/">Setup and transfer →</a></span></li>
+        <li class="quote"><q>We open Saturday and the card reader won’t talk to the register.</q><span><a href="/small-business-it/">Point-of-sale setup →</a></span></li>
+        <li class="quote"><q>I use the same password for everything. Is that bad?</q><span><a href="#services">Security hardening →</a></span></li>
       </ul>
     </section>
 
@@ -281,7 +283,7 @@
     <p><a href="/game/guide/">The Journey player guide</a> &nbsp;·&nbsp; <a href="/game/?bell">Play Frost Bell</a></p>
   </footer>
 
-  <script src="/js/site.js" defer></script>
+  <script src="/js/site.js?v=window-2" defer></script>
   <script src="/js/holiday.js" defer></script>
 </body>
 </html>
