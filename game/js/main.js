@@ -607,7 +607,8 @@ const catalog=[
  ['Hawkeye','Bow',17,2],['Moon branch','Staff',22,2],['Night mail','Armor',5,2],
  ['Sun shard','Charm',7,2],['Dawnbreaker','Sword',32,3],['Starstring','Bow',24,3],['Dawnlight','Staff',30,3],
  ['Rime coat','Armor',10,3],['Ember heart','Charm',15,3],['Starfall','Charm',21,3],['Scale mail','Armor',15,3],
- ['Chime core','Charm',26,3],['Frostguard','Armor',19,3]
+ ['Chime core','Charm',26,3],['Frostguard','Armor',19,3],
+ ['Moonseed','Charm',31,3],['Silkguard','Armor',23,3]
 ].map(([name,type,power,rank],id)=>({id,name,type,power,rank,slot:type==='Armor'?1:type==='Charm'?2:0}));
 const grades=['Common','Enchanted','Rare','Legendary'],hues=['#c1d4d5','#82e2c0','#b8afff','#ffcc71'];
 const hero={job:-1,gear:[],bag:[],potions:3,kills:0,level:1,xp:0,hunt:0,wounds:{}};
@@ -638,7 +639,7 @@ function beginJob(n){
 function choose(go){
  if(panel.open)return;
  clearControls();
- panel.innerHTML='<small>'+(bellTrial?'FROST BELL  /  LEVEL 10':trial?'PEAK TRIAL  /  LEVEL 8':'EVERGREEN  /  CHARACTER')+'</small><h1 id="heading">Choose your class</h1><p>'+(checkpoint?'Your village progress carries over. ':'')+'All classes can equip any weapon.</p>';
+ panel.innerHTML='<small>'+(auroraTrial?'AURORA  /  LEVEL 12':bellTrial?'FROST BELL  /  LEVEL 10':trial?'PEAK TRIAL  /  LEVEL 8':'EVERGREEN  /  CHARACTER')+'</small><h1 id="heading">Choose your class</h1><p>'+(checkpoint?'Your village progress carries over. ':'')+'All classes can equip any weapon.</p>';
  classes.forEach((c,i)=>{
    const b=document.createElement('button');b.className='choice';
    const img=game.textures.get(heroKey(i,'down')).getSourceImage().toDataURL();
@@ -647,19 +648,30 @@ function choose(go){
      beginJob(i);
      if(trial){
        Object.assign(STATE,{phase:'end',questStarted:true,lights:7,itemCount:3,items:{sword:true,shield:true,map:true}});
-       Object.assign(hero,{level:bellTrial?10:8,gear:[10+i,bellTrial?13:8,bellTrial?14:9],bag:[i,3,4,5,6,7],kills:63});
+       Object.assign(hero,{level:auroraTrial?12:bellTrial?10:8,gear:[10+i,auroraTrial?16:bellTrial?13:8,auroraTrial?15:bellTrial?14:9],bag:[i,3,4,5,6,7],kills:63});
        STATE.playerHP=STATE.playerMaxHP=stats().hp;
-       restorePeak(bellTrial?{peak:{rank:2}}:{});hero.peak.active=true;
+       restorePeak(auroraTrial?{peak:{rank:3}}:bellTrial?{peak:{rank:2}}:{});hero.peak.active=true;
      }
      panel.close();go();
    };
    panel.append(b);
  });
+ if(!auroraTrial){
+   const link=document.createElement('a');
+   link.className='challenge';link.href='?aurora';
+   link.textContent='Aurora Moth · Level 12 challenge ↗';
+   panel.append(link);
+ }
  if(!bellTrial){
    const link=document.createElement('a');
    link.className='challenge';link.href='?bell';
    link.textContent='Frost Bell · Level 10 challenge ↗';
    panel.append(link);
+ }
+ if(!trial||bellTrial||auroraTrial){
+   const peak=document.createElement("a");
+   peak.className="challenge";peak.href="?trial";peak.textContent="Peak Trial · Level 8 challenge ↗";
+   panel.append(peak);
  }
  panel.showModal();
 }
@@ -720,9 +732,9 @@ function wearBest(){
 }
 function peakJournal(){
  const found=new Set([...hero.gear,...hero.bag]);
- const rows=[[8,14,13],[9,15,16],[10,17,18]];
+ const rows=[[8,14,13],[9,15,16],[10,17,18],[11,19,20]];
  const count=rows.reduce((n,[_,a,b])=>n+Number(found.has(a))+Number(found.has(b)),0);
- return '<details id="collection"><summary>Summit collection · '+count+'/6</summary>'+
+ return '<details id="collection"><summary>Summit collection · '+count+'/8</summary>'+
  '<p>Win a boss fight on each trail to collect both rewards. Select a trophy in the backpack to equip it.</p>'+
  '<table><thead><tr><th>Boss</th><th>Wolf</th><th>Owl</th></tr></thead><tbody>'+
  rows.map(([id,a,b])=>'<tr><th>'+foeNames[id]+'</th>'+[a,b].map(i=>'<td class="'+(found.has(i)?'owned':'missing')+'">'+(found.has(i)?'✓ ':'')+catalog[i].name+'</td>').join('')+'</tr>').join('')+
@@ -743,7 +755,7 @@ function inventory(selected=hero.bag[0]??hero.gear[0]){
  '<small>BACKPACK</small><div id="pack"></div><div id="details"><p><strong style="color:'+hues[item.rank]+'">'+item.name+'</strong> · '+grades[item.rank]+' '+item.type+
  '<br>+'+item.power+' '+stat+(worn?' · Equipped':' · '+(diff>0?'+':'')+diff+' vs equipped')+'</p></div>'+
  '<div class="row"><button id="drink">Heal × '+hero.potions+'</button><button id="save">Save</button><button id="equip" class="primary">'+(worn?'Unequip':'Equip')+'</button></div>'+
- '<button id="best">Equip strongest gear</button>'+peakJournal();
+ '<button id="best">Equip strongest gear</button>'+peakJournal()+(auroraTrial?'':'<a class="challenge" href="?aurora">Aurora Moth · Separate save ↗</a>');
  el('collection').open=expanded;
  const best=el('best');
  best.disabled=gearPlan().every((v,i)=>v===hero.gear[i]);
@@ -973,15 +985,16 @@ function damage(){
  return power()+Math.round((weaponType()==='Sword'?s.strength:weaponType()==='Bow'?s.dexterity:s.magic)*1.4);
 }
 
-const bellTrial=new URLSearchParams(location.search).has('bell');
-const trial=bellTrial||new URLSearchParams(location.search).has('trial');
-const saveKey=bellTrial?'gmf.journey.bell.v1':trial?'gmf.journey.trial.v1':'gmf.journey.v1';
+const auroraTrial=new URLSearchParams(location.search).has('aurora');
+const bellTrial=!auroraTrial&&new URLSearchParams(location.search).has('bell');
+const trial=auroraTrial||bellTrial||new URLSearchParams(location.search).has('trial');
+const saveKey=auroraTrial?'gmf.journey.aurora.v1':bellTrial?'gmf.journey.bell.v1':trial?'gmf.journey.trial.v1':'gmf.journey.v1';
 if(trial){
   el('trial').href='?story';
   el('trial').textContent='Story';
   el('reset').textContent='Reset trial';
-  el('region').textContent=bellTrial?'Frost Bell':'Peak Trial';
-  el('guide').textContent=bellTrial?'Start on ascent three. Story and Peak Trial saves stay separate.':'Start at level 8 with legendary gear. Your story save stays separate.';
+  el('region').textContent=auroraTrial?'Aurora':bellTrial?'Frost Bell':'Peak Trial';
+  el('guide').textContent=auroraTrial?'Level 12 challenge · Your story stays separate.':bellTrial?'Start on ascent three. Story and Peak Trial saves stay separate.':'Start at level 8 with legendary gear. Your story save stays separate.';
 }
 const notice=document.getElementById('status');
 let seed=Date.now(), checkpoint=null, activeRoom=null, previous='', resetting=false;
@@ -1055,7 +1068,7 @@ window.addEventListener('pagehide',saveProgress);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress()});
 document.getElementById('reset').onclick=function(){
   this.blur();
-  if(!confirm(bellTrial?'Restart Frost Bell? Other saves stay separate.':trial?'Restart your Peak Trial? Your story save stays separate.':'Start a new journey? This erases your progress in this browser.'))return;
+  if(!confirm(auroraTrial?'Restart Aurora? Your other saves stay separate.':bellTrial?'Restart Frost Bell? Other saves stay separate.':trial?'Restart your Peak Trial? Your story save stays separate.':'Start a new journey? This erases your progress in this browser.'))return;
   try{localStorage.removeItem(saveKey)}catch{notice.textContent='Reset failed';return}
   resetting=true;
   location.reload();
@@ -1163,7 +1176,7 @@ class BootScene extends Phaser.Scene {
     const title=(y,t,size,color)=>ending.add(this.add.text(192,y,t,{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:size+'px',color,stroke:'#112238',strokeThickness:3}).setOrigin(.5));
     title(22,'G R E E N   M O U N T A I N   F O G',9,'#ffd996');
     title(58,'THE JOURNEY',36,'#fff0bc');
-    title(92,bellTrial?'✦   F R O S T   B E L L   ✦':trial?'✦   P E A K   T R I A L   ✦':'✦   E V E R G R E E N   ✦',10,'#ffe2af');
+    title(92,auroraTrial?'✦   A U R O R A   ✦':bellTrial?'✦   F R O S T   B E L L   ✦':trial?'✦   P E A K   T R I A L   ✦':'✦   E V E R G R E E N   ✦',10,'#ffe2af');
     const ribbon=this.add.graphics();
     ribbon.fillStyle(0x0b1c2c).fillRoundedRect(122,196,140,32,6);
     ribbon.lineStyle(1,0xffca79).strokeRoundedRect(122,196,140,32,6);
@@ -2058,7 +2071,7 @@ class Woods extends Phaser.Scene{
     this.field(act);
   }
 }
-const foeNames=['Briar Scout','Mist Archer','Bridge Guard','Ash Seer','Thorn Knight','Thorn King','Rime Wolf','Dusk Owl','Ember Stag','Veil Drake','Bell Knight'];
+const foeNames=['Briar Scout','Mist Archer','Bridge Guard','Ash Seer','Thorn Knight','Thorn King','Rime Wolf','Dusk Owl','Ember Stag','Veil Drake','Bell Knight','Aurora Moth'];
 let fastBattle=false;
 try{fastBattle=localStorage.getItem('gmf.journey.fast')==='1'}catch{}
 function syncPace(){
@@ -2128,6 +2141,12 @@ class Duel extends Phaser.Scene{
     this.turn=caption(this,192,15,'',10);
     this.intent=caption(this,192,48,'',11);
     this.dial=f.i===10?Array.from({length:4},(_,k)=>this.add.rectangle(171+k*14,65,11,4,0x29385a)):null;
+    this.beats=f.i===11?['Ward','Dive','Bloom','Strike','Dive'].map((name,i)=>{
+      const x=112+i*40;
+      const tile=this.add.rectangle(x,66,39,14,0x14253d);
+      const text=this.add.text(x,66,name,{fontFamily:'monospace',fontSize:'9px'}).setOrigin(.5);
+      return {tile,text};
+    }):null;
     this.note=caption(this,192,196,'',11);
     this.buttons=Array.from({length:4},(_,i)=>{
       const x=49+i*95;
@@ -2155,6 +2174,12 @@ class Duel extends Phaser.Scene{
   incoming(){
     if(this.f.peak){
       const turn=hero.duel.turn, i=this.f.i;
+      if(i===11){
+        const beat=(turn-1)%5,heavy=beat===1||beat===4,bloom=beat===2;
+        const power=42+Math.min(90,hero.peak.rank*2);
+        const armor=defense()+(hero.peak.trail===1?6:0);
+        return {heavy,ward:beat===0,bloom,open:bloom,harm:Math.max(1,power*(bloom?3:heavy?2:1)-armor)};
+      }
       const fury=i===9&&this.f.hp<=this.f.max/2;
       const heavy=i===10?turn%2===0:i===9?(turn%4===2||fury&&turn%4===3):i===6?turn%2===0:i===7?turn%4===3:turn%3===0;
       const power=[19,23,30,32,38][i-6]+Math.min(90,hero.peak.rank*2);
@@ -2180,7 +2205,8 @@ class Duel extends Phaser.Scene{
     const dealt=this.moves()[i];
     const win=dealt>=this.f.hp;
     const healed=i===3?Math.min(STATE.playerMaxHP-STATE.playerHP,Math.ceil(STATE.playerMaxHP*.55)):0;
-    const taken=win?0:i===2?(heavy?0:Math.ceil(harm*.25)):
+    const cancel=i===0&&hero.duel.focus===2&&this.incoming().bloom;
+    const taken=win||cancel?0:i===2?(heavy?0:Math.ceil(harm*.25)):
       i===1&&hero.job===2?0:i===1&&hero.job===0?Math.floor(harm/2):harm;
     return {dealt,taken,win,after:STATE.playerHP+healed-taken};
   }
@@ -2200,14 +2226,22 @@ class Duel extends Phaser.Scene{
     });
     this.turn.setText('T'+d.turn);
     const charged=d.focus===2;
-    const battleLabel='Turn '+d.turn+'. '+foeNames[f.i]+', '+f.hp+' HP. '+(heavy?'Heavy hit':open?'Exposed':this.incoming().ward?'Ward':'Strike')+', '+harm+' incoming. You have '+STATE.playerHP+' HP. Focus '+d.focus+' of 2. ';
+    const bloom=this.incoming().bloom;
+    this.beats?.forEach(({tile,text},k)=>{
+      const active=k===(d.turn-1)%5;
+      tile.setFillStyle(active?0xffde9d:0x14253d);
+      text.setColor(active?'#1b1830':'#d0fdee');
+    });
+    const battleLabel='Turn '+d.turn+'. '+foeNames[f.i]+', '+f.hp+' HP. '+(bloom?'Bloom':heavy?'Heavy hit':open?'Exposed':this.incoming().ward?'Ward':'Strike')+', '+harm+' incoming. You have '+STATE.playerHP+' HP. Focus '+d.focus+' of 2. ';
     if(this.dial)this.dial.forEach((tick,k)=>tick.setFillStyle(k===(d.turn-1)%4?0xffe192:0x21315a));
-    this.intent.setText((open?'EXPOSED':heavy?(f.i===10?'CHIME':f.i===9?'DIVE':'HEAVY HIT'):this.incoming().ward?'WARD':'Strike')+' · '+harm+' damage').setColor(heavy?'#ffb475':'#ffedc2');
+    this.intent.setText((bloom?'BLOOM':open?'EXPOSED':heavy?(f.i===10?'CHIME':(f.i===9||f.i===11)?'DIVE':'HEAVY HIT'):this.incoming().ward?'WARD':'Strike')+' · '+harm+' damage').setColor(heavy?'#ffb475':'#ffedc2');
     const moves=this.moves();
     const forecasts=moves.map((_,i)=>this.forecast(i));
     const finish=forecasts.findIndex((v,i)=>v.win&&!(i===1&&d.cd));
     const danger=harm>=STATE.playerHP;
     const tip=finish>=0?['Attack','Skill','Guard'][finish]+' wins before the enemy hits':
+      bloom?(charged?'Flare cancels Bloom · Triple hit':'Guard reduces Bloom damage'):
+      f.i===11&&d.turn%5===1&&!d.cd?'Use skill to charge for Bloom':
       heavy?'Guard to counter for '+moves[2]+' damage':danger?'Lethal strike · Check HP':
       open?'Exposed · Deal 50% more damage':charged?'Flare · Double hit, ignores wards':this.incoming().ward?'Ward · Skills and Flare pierce':'Skill or counter builds Focus';
     this.note.setText(tip+' · Focus '+d.focus+'/2').setColor(danger&&finish<0?'#ffb475':'#ffedc2');
@@ -2296,6 +2330,14 @@ class Duel extends Phaser.Scene{
     });
     this.time.delayedCall(430/speed,()=>{
       if(win){this.leave();this.woods.hit(f,dealt);return}
+      if(!reduced&&f.i===11&&this.incoming().bloom){
+        const x=flare?292:93;
+        for(let k=0;k<12;k++){
+          const angle=k*Math.PI/6;
+          const petal=this.add.ellipse(x,109,16,5,k%2?0xff9cdf:0x77ffe5).setRotation(angle);
+          this.tweens.add({targets:petal,x:x+60*Math.cos(angle),y:109+55*Math.sin(angle),alpha:0,duration:390,onComplete:()=>petal.destroy()});
+        }
+      }
       if(!reduced&&f.i===10&&heavy){
         for(const radius of [12,23]){
           const wave=this.add.circle(292,110,radius,0,0).setStrokeStyle(2,0xffedb0);
@@ -2303,7 +2345,7 @@ class Duel extends Phaser.Scene{
         }
       }
       if(!reduced&&(taken||i===2))this.tweens.add({targets:this.b,x:256,duration:125,yoyo:true});
-      this.note.setText(taken?'Enemy hits for '+taken+' HP':i===2?'Blocked!':'Frozen · Enemy skips a turn');
+      this.note.setText(taken?'Enemy hits for '+taken+' HP':i===2?'Blocked!':flare?'Bloom shattered!':'Frozen · Enemy skips a turn');
       if(taken)flash(this.a,0xff9160);
       else if(i===2){
         flash(this.a,0x8cffe7);
@@ -2409,33 +2451,46 @@ function restorePeak(h) {
     stage:s.stage===1&&[0,1].includes(s.trail)?1:0,
     wound:Math.max(0,s.wound|0),
     // Keep pre-Eclipse encounters intact if an old save is mid-climb.
-    eclipse:underway?s.eclipse===true:rank%3===1,
-    bell:underway?s.bell===true:rank%3===2,
+    eclipse:underway?s.eclipse===true:rank%4===1,
+    bell:underway?s.bell===true:rank%4===2,
+    aurora:underway?s.aurora===true:rank%4===3,
     active:!!s.active
   };
 }
 function peakFoe(){
-  const s=hero.peak, boss=!!s.stage, i=boss?(s.bell?10:s.eclipse?9:8):6+s.trail;
-  const max=[172,145,340,415,505][i-6]+Math.min(100,s.rank)*(boss?35:16);
+  const s=hero.peak, boss=!!s.stage, i=boss?(s.aurora?11:s.bell?10:s.eclipse?9:8):6+s.trail;
+  const max=[172,145,340,415,505,670][i-6]+Math.min(100,s.rank)*(boss?35:16);
   return {i,boss,peak:true,max,hp:Phaser.Math.Clamp(s.wound||max,1,max)};
 }
 function peakBackdrop(scene){
-  const {eclipse,bell}=hero.peak;
-  landscape(scene,bell?'bell-sky':eclipse?'eclipse':'aurora',384,256,(ctx,r)=>{
+  const {eclipse,bell,aurora}=hero.peak;
+  landscape(scene,aurora?'silk-sky':bell?'bell-sky':eclipse?'eclipse':'aurora',384,256,(ctx,r)=>{
     const rand=new Phaser.Math.RandomDataGenerator(['night on the long trail']);
     const gradient=ctx.createLinearGradient(0,0,0,156);
-    (bell?['#061d39','#165074','#42b7ae','#e8ffe6']:eclipse?['#110d2b','#481c57','#bb365d','#ffb458']:['#0a142f','#243663','#83527b','#fead90']).forEach((c,i)=>gradient.addColorStop(i/3,c));
+    (aurora?['#100e34','#462477','#257e91','#ffcca6']:bell?['#061d39','#165074','#42b7ae','#e8ffe6']:eclipse?['#110d2b','#481c57','#bb365d','#ffb458']:['#0a142f','#243663','#83527b','#fead90']).forEach((c,i)=>gradient.addColorStop(i/3,c));
     r(0,0,384,256,gradient);
     for(let i=0;i<135;i++)r(rand.between(0,383),rand.between(0,112),1,1,'#cce7fc');
     for(let j=0;j<2;j++)for(let x=0;x<384;x+=2){
       const y=52+17*j+Math.round(11*Math.sin(x/41+j)+8*Math.cos(x/23));
       const g=ctx.createLinearGradient(0,y-rand.between(21,52),0,y);
-      g.addColorStop(0,'#4debcc00');g.addColorStop(.86,eclipse?'#ffb85059':j?'#9ce4ff42':'#48ebc785');g.addColorStop(1,'#76ffe100');
+      g.addColorStop(0,'#4debcc00');g.addColorStop(.86,aurora?(j?'#ff90ecc7':'#51ffdfa3'):eclipse?'#ffb85059':j?'#9ce4ff42':'#48ebc785');g.addColorStop(1,'#76ffe100');
       r(x,y-54,2,55,g);
     }
     for(const [radius,c] of [[24,'#ffeec31a'],[19,'#fff8bd29'],[14,'#ffedc6']]){
       for(let y=-radius;y<=radius;y++){
         const w=Math.round(Math.sqrt(radius*radius-y*y));r(247-w,77+y,w*2+1,1,c);
+      }
+    }
+    if(aurora){
+      // A crescent halo over the pass, with a mirrored chain of stars.
+      for(let y=-32;y<=32;y++){
+        const width=Math.round(Math.sqrt(1024-y*y));
+        const gap=Math.round(Math.sqrt(Math.max(0,900-(y+6)**2)));
+        r(192-width,90+y,Math.min(2*width,Math.max(0,width-gap+10)),1,'#f8ddffbc');
+      }
+      for(const side of [-1,1])for(let n=0;n<6;n++){
+        const x=192+side*(49+23*n),y=80+Math.round(16*Math.sin(n));
+        r(x-3,y,7,1,'#fdf5d5');r(x,y-4,1,9,'#fff6ce');
       }
     }
     if(bell){
@@ -2474,13 +2529,14 @@ function peakBackdrop(scene){
     }
     r(0,148,384,108,bell?'#53989d':'#7296c3');r(0,150,384,2,'#f1f2ed');
     for(let i=0;i<180;i++)r(rand.between(0,384),rand.between(151,232),rand.between(2,24),1,i%3?'#98bddb':'#d9eefd');
+    if(aurora)r(0,148,384,34,'#5e277f88');
     if(eclipse)r(0,148,384,34,'#93244366');
     r(0,181,384,75,'#0b1b32');
   });
   // One scene clock and a shared texture replace 36 independent shape tweens.
   if(lowMotion.matches)return;
   const flakes=Array.from({length:36},(_,i)=>scene.add.image(0,0,'__WHITE')
-    .setDisplaySize(i%2+1,2).setTint(eclipse?0xffcd70:0xe6ffff));
+    .setDisplaySize(i%2+1,2).setTint(aurora?(i%2?0xffbeed:0x69ffe3):eclipse?0xffcd70:0xe6ffff));
   let age=0;
   const drift=(_,ms)=>{
     age+=Math.min(ms,50);
@@ -2490,7 +2546,7 @@ function peakBackdrop(scene){
       if(!visible)continue;
       const t=(age/(2400+i*65)+i*.618)%1;
       dot.x=(i*97+400-t*36)%400;
-      dot.y=175*(eclipse?1-t:t);
+      dot.y=175*((eclipse||aurora)?1-t:t);
       dot.alpha=Math.min(.85,5*t,5*(1-t));
     }
   };
@@ -2589,12 +2645,31 @@ const beasts=[
 '  33333222222233333',
 '    33   565   33',
 '   4554   5   4554'
-]];
+],
+// Aurora Moth. Mirror a ten-pixel half wing around the thorax.
+['66    5   ',
+ '654    5  ',
+ '46553   5 ',
+ '346445  66',
+ ' 345644 25',
+ ' 235264456',
+ '  23434435',
+ '   2234366',
+ '   3444355',
+ '  34554336',
+ ' 345665425',
+ '  345543 6',
+ '  43443  5',
+ '  54 3    ',
+ '  4       ',
+ ' 5        ',
+ '6         '].map(row=>row+[...row].reverse().join(''))
+];
 function beastArt(scene,i){
   const key='peak-'+i;
   if(scene.textures.exists(key))return key;
   const g=scene.make.graphics({add:false}),rows=beasts[i-6];
-  const colors=i===10?[0,0x06192c,0x10253a,0x225470,0x56cccb,0xffbc55,0xfff9c5]:i===9?[0,0x160e29,0x311842,0x73335e,0xd8546c,0xffb45a,0xfffaba]:[0,0x081529,0x142039,0x354475,i===7?0xab83bf:0x53adbd,0xe2fffa,0xffbc53];
+  const colors=i===11?[0,0x110f30,0x372763,0x9251bc,0x36e3c5,0xff91cb,0xfff5bb]:i===10?[0,0x06192c,0x10253a,0x225470,0x56cccb,0xffbc55,0xfff9c5]:i===9?[0,0x160e29,0x311842,0x73335e,0xd8546c,0xffb45a,0xfffaba]:[0,0x081529,0x142039,0x354475,i===7?0xab83bf:0x53adbd,0xe2fffa,0xffbc53];
   for(const edge of [1,0])rows.forEach((line,y)=>[...line].forEach((c,x)=>{
     if(+c)fr(g,x+2-edge,22-rows.length+y-edge,1+edge*2,1+edge*2,colors[edge?1:+c]);
   }));
@@ -2615,7 +2690,7 @@ class Summit extends Phaser.Scene{
     el('hunt').hidden=false;el('hunt').textContent='Village';
     el('hunt').onclick=()=>this.home();
     this.events.once('shutdown',()=>{el('hunt').hidden=true;el('hunt').textContent='Hunt again'});
-    caption(this,192,19,(s.bell?'FROST BELL  /  ASCENT ':s.eclipse?'ECLIPSE  /  ASCENT ':'LANTERN PEAK  /  ASCENT ')+(s.rank+1),13);
+    caption(this,192,19,(s.aurora?'AURORA  /  ASCENT ':s.bell?'FROST BELL  /  ASCENT ':s.eclipse?'ECLIPSE  /  ASCENT ':'LANTERN PEAK  /  ASCENT ')+(s.rank+1),13);
     this.message=caption(this,192,44,'',10);
     this.options=s.trail===null?[0,1]:[s.trail];
     this.cards=this.options.map(trail=>{
@@ -2647,9 +2722,9 @@ class Summit extends Phaser.Scene{
   select(i){if(this.options.length>1){this.index=i;this.refresh()}}
   refresh(){
     const s=hero.peak;
-    this.message.setText(s.bell?(s.stage?'Guard each chime. Strike on beat three.':s.trail===null?'Wolf · Chime core   /   Owl · Frostguard':'Your rival still bears its wounds.'):s.stage?(s.eclipse?'The drake dives twice below half health.':'The last flame burns between his antlers.'):s.trail===null?(s.eclipse?'Eclipse · Choose a blessing for the drake.':'Choose a trail. Win its blessing for the stag.'):'Your rival still bears its wounds.');
+    this.message.setText(s.aurora?(s.stage?'Skill, Guard, then Flare to stop Bloom.':'Wolf · Moonseed   /   Owl · Silkguard'):s.bell?(s.stage?'Guard each chime. Strike on beat three.':s.trail===null?'Wolf · Chime core   /   Owl · Frostguard':'Your rival still bears its wounds.'):s.stage?(s.eclipse?'The drake dives twice below half health.':'The last flame burns between his antlers.'):s.trail===null?(s.eclipse?'Eclipse · Choose a blessing for the drake.':'Choose a trail. Win its blessing for the stag.'):'Your rival still bears its wounds.');
     for(const {box,trail} of this.cards)box.setStrokeStyle(2,this.index===trail?0xffd880:0x487485);
-    el('guide').textContent=s.bell?'The Bell Knight wards, chimes, opens, then chimes again. Guard both chimes.':s.eclipse?(s.stage?'Guard each dive. Use Flare to pierce the ward.':'Win the wolf’s blessing for Starfall or the owl’s for Scale mail. Defeat the Veil Drake to claim it.'):s.stage?'Defeat the Ember Stag to earn legendary gear. Guard when it charges.':'Tap a rival to fight. Its blessing lasts until you defeat the Ember Stag.';
+    el('guide').textContent=s.aurora?(s.stage?'Guard dives. Use Flare on Bloom to cancel the hit and deal triple damage.':'Beat the wolf for +12 attack or the owl for +6 armor against the Aurora Moth.'):s.bell?'The Bell Knight wards, chimes, opens, then chimes again. Guard both chimes.':s.eclipse?(s.stage?'Guard each dive. Use Flare to pierce the ward.':'Win the wolf’s blessing for Starfall or the owl’s for Scale mail. Defeat the Veil Drake to claim it.'):s.stage?'Defeat the Ember Stag to earn legendary gear. Guard when it charges.':'Tap a rival to fight. Its blessing lasts until you defeat the Ember Stag.';
   }
   update(){
     const d=window.touchDir;
@@ -2673,20 +2748,20 @@ class Summit extends Phaser.Scene{
     s.wound=0;
     let prize;
     if(f.boss){
-      const id=f.i===10?(s.trail?18:17):f.i===9?(s.trail?16:15):(s.trail?13:14);
+      const id=f.i===11?(s.trail?20:19):f.i===10?(s.trail?18:17):f.i===9?(s.trail?16:15):(s.trail?13:14);
       prize=catalog[id].name;
       if(hero.bag.includes(id)||hero.gear.includes(id)){
         hero.potions=Math.min(9,hero.potions+2);prize='Potion refill';
       }else loot(id);
-      s.rank=Math.min(9999,s.rank+1);s.stage=0;s.trail=null;s.eclipse=s.rank%3===1;s.bell=s.rank%3===2;
+      s.rank=Math.min(9999,s.rank+1);s.stage=0;s.trail=null;s.eclipse=s.rank%4===1;s.bell=s.rank%4===2;s.aurora=s.rank%4===3;
     }else{
       s.stage=1;prize=s.trail?'Owl · +6 armor':'Wolf · +12 attack';
     }
     const xp=(f.boss?125:55)+s.rank*8;
     STATE.playerHP=STATE.playerMaxHP;gain(this,xp);updateVitals();saveProgress();
     this.message.setText(prize+'  /  '+(hero.level===100?'MAX LEVEL':'+'+xp+' XP'));
-    const rewardTitle=f.boss?(f.i===10?'BELL SILENCED':f.i===9?'ECLIPSE CLEARED':'SUMMIT CLEARED'):'BLESSING EARNED';
-    const next=f.boss?(s.bell?'Next ascent · Bell Knight':s.eclipse?'Next ascent · Veil Drake':'Next ascent · Ember Stag'):'Next · '+foeNames[peakFoe().i];
+    const rewardTitle=f.boss?(f.i===11?'DAWN BREAKS':f.i===10?'BELL SILENCED':f.i===9?'ECLIPSE CLEARED':'SUMMIT CLEARED'):'BLESSING EARNED';
+    const next=f.boss?(s.aurora?'Next ascent · Aurora Moth':s.bell?'Next ascent · Bell Knight':s.eclipse?'Next ascent · Veil Drake':'Next ascent · Ember Stag'):'Next · '+foeNames[peakFoe().i];
     const award=caption(this,192,218,rewardTitle+'  ·  '+prize+'\n'+next,12);
     award.setDepth(30);
     this.add.rectangle(192,218,384,70,0x0b1b32).setDepth(29);

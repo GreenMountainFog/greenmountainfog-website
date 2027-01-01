@@ -3,18 +3,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/images/favicon.svg">
-<link rel="preload" as="script" href="js/main.js?v=frostbell-2">
+<link rel="preload" as="script" href="js/main.js?v=aurora-1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <meta name="theme-color" content="#091924">
-<title>The Journey: Eclipse | Free Turn-Based Browser RPG</title>
+<title>The Journey: Aurora | Free Turn-Based Browser RPG</title>
   <link rel="canonical" href="https://greenmountainfog.com/game/">
-  <meta name="description" content="Explore Evergreen, light the lanterns in Thornwood and challenge the Bell Knight. Play a free turn-based fantasy RPG with touch or keyboard controls.">
-  <meta property="og:title" content="The Journey: Eclipse | Free Turn-Based Browser RPG">
-  <meta property="og:description" content="Explore Evergreen, light the lanterns in Thornwood and challenge the Bell Knight. Play a free turn-based fantasy RPG with touch or keyboard controls.">
+  <meta name="description" content="Explore Evergreen, light the lanterns in Thornwood and challenge the Aurora Moth. Play a free turn-based fantasy RPG with touch or keyboard controls.">
+  <meta property="og:title" content="The Journey: Aurora | Free Turn-Based Browser RPG">
+  <meta property="og:description" content="Explore Evergreen, light the lanterns in Thornwood and challenge the Aurora Moth. Play a free turn-based fantasy RPG with touch or keyboard controls.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://greenmountainfog.com/game/">
   <meta property="og:site_name" content="Green Mountain Fog">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "The Journey: Eclipse", "url": "https://greenmountainfog.com/game/", "description": "Explore Evergreen, light the lanterns in Thornwood and challenge the Bell Knight. Play a free turn-based fantasy RPG with touch or keyboard controls.", "genre": "Turn-based RPG", "gamePlatform": "Web browser", "playMode": "SinglePlayer", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "Green Mountain Fog", "url": "https://greenmountainfog.com/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "The Journey: Aurora", "url": "https://greenmountainfog.com/game/", "description": "Explore Evergreen, light the lanterns in Thornwood and challenge the Aurora Moth. Play a free turn-based fantasy RPG with touch or keyboard controls.", "genre": "Turn-based RPG", "gamePlatform": "Web browser", "playMode": "SinglePlayer", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "Green Mountain Fog", "url": "https://greenmountainfog.com/"}}</script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at center,#183c40,#081623 80%);color:#fff6d7;font: bold 14px ui-monospace,monospace;display:grid;grid-template-rows:auto 1fr auto;height:100vh;height:100dvh;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -176,12 +176,12 @@ body{grid-template-columns:minmax(0,1fr)}header,footer,#meters,#bars{min-width:0
 #opening a{color:var(--mint);text-decoration:underline}
 .readout{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
-<header><a href="/">‹ Home</a><a id="manual" href="/game/guide/" target="_blank" rel="noopener" aria-label="Open player guide in new tab">?</a><button id="fps" aria-label="Toggle ten-second frame rate check" aria-pressed="false">– FPS</button><output id="timing" hidden></output><small id="status">Local save</small><a href="?trial" id="trial">Peak Trial</a><button hidden id="pace" aria-pressed="false" aria-label="Double battle speed">1×</button><button hidden id="bag">Bag</button><button id="reset">New game</button></header>
+<header><a href="/">‹ Home</a><a id="manual" href="/game/guide/" target="_blank" rel="noopener" aria-label="Open player guide in new tab">?</a><button id="fps" aria-label="Toggle ten-second frame rate check" aria-pressed="false">– FPS</button><output id="timing" hidden></output><small id="status">Local save</small><a href="?aurora" id="trial">Aurora</a><button hidden id="pace" aria-pressed="false" aria-label="Double battle speed">1×</button><button hidden id="bag">Bag</button><button id="reset">New game</button></header>
 <div id="meters" hidden><span id="vital"></span><div id="bars"><div id="life"></div><div id="xp"></div></div><button id="route" hidden>Guide</button><button id="peak" hidden>Lantern Peak</button><button id="hunt" hidden>Hunt again</button></div>
 <main id="game-container" aria-label="The Journey, turn-based role-playing game">
 <section id="opening">
 <h1>The Journey</h1>
-<p>Choose a Warden, Ranger or Mystic. Light the lanterns in Thornwood and battle three bosses on Lantern Peak.</p>
+<p>Choose a Warden, Ranger or Mystic. Light the lanterns in Thornwood and battle four bosses on Lantern Peak.</p>
 <a href="/game/guide/">Read the player guide</a>
 <p id="load-message">Loading the adventure…</p>
 <noscript>Enable JavaScript to play.</noscript>
@@ -233,6 +233,6 @@ window.addEventListener('blur',clearControls);
 document.addEventListener('visibilitychange',clearControls);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
-<script src="js/main.js?v=frostbell-2"></script>
+<script src="js/main.js?v=aurora-1"></script>
 </html>
 
