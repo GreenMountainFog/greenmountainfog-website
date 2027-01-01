@@ -2087,7 +2087,7 @@ el('pace').onclick=()=>{
 class Duel extends Phaser.Scene{
   constructor(){super('Duel')}
   create({woods,f}){
-    this.woods=woods;this.f=f;this.busy=false;this.index=0;this.direction=0;
+    this.lastBeat=0;this.woods=woods;this.f=f;this.busy=false;this.index=0;this.direction=0;
     el('route').hidden=true;
     this.oldTips=el('tips').textContent;this.oldGuide=el('guide').textContent;
     el('tips').textContent='1 Attack · 2 Class skill · 3 Guard · 4 Potion · Arrows and Space to select';
@@ -2142,9 +2142,9 @@ class Duel extends Phaser.Scene{
     this.intent=caption(this,192,48,'',11);
     this.dial=f.i===10?Array.from({length:4},(_,k)=>this.add.rectangle(171+k*14,65,11,4,0x29385a)):null;
     this.beats=f.i===11?['Ward','Dive','Bloom','Strike','Dive'].map((name,i)=>{
-      const x=112+i*40;
-      const tile=this.add.rectangle(x,66,39,14,0x14253d);
-      const text=this.add.text(x,66,name,{fontFamily:'monospace',fontSize:'9px'}).setOrigin(.5);
+      const x=192,y=72+i*17;
+      const tile=this.add.rectangle(x,y,50,16,0x14253d);
+      const text=this.add.text(x,y,name,{fontFamily:'monospace',fontSize:'11px'}).setOrigin(.5);
       return {tile,text};
     }):null;
     this.note=caption(this,192,196,'',11);
@@ -2200,12 +2200,12 @@ class Duel extends Phaser.Scene{
     const bonus=n=>open?Math.floor(n*1.5):n;
     return [bonus(hit),bonus(this.skillPower()),heavy?this.strike():0,0];
   }
-  forecast(i){
-    const {heavy,harm}=this.incoming();
-    const dealt=this.moves()[i];
+  forecast(i,moves=this.moves(),intent=this.incoming()){
+    const {heavy,harm,bloom}=intent;
+    const dealt=moves[i];
     const win=dealt>=this.f.hp;
     const healed=i===3?Math.min(STATE.playerMaxHP-STATE.playerHP,Math.ceil(STATE.playerMaxHP*.55)):0;
-    const cancel=i===0&&hero.duel.focus===2&&this.incoming().bloom;
+    const cancel=i===0&&hero.duel.focus===2&&bloom;
     const taken=win||cancel?0:i===2?(heavy?0:Math.ceil(harm*.25)):
       i===1&&hero.job===2?0:i===1&&hero.job===0?Math.floor(harm/2):harm;
     return {dealt,taken,win,after:STATE.playerHP+healed-taken};
@@ -2229,17 +2229,21 @@ class Duel extends Phaser.Scene{
     const bloom=this.incoming().bloom;
     this.beats?.forEach(({tile,text},k)=>{
       const active=k===(d.turn-1)%5;
+      tile.setVisible(true);text.setVisible(true);
+      if(this.lastBeat===d.turn)return;
       tile.setFillStyle(active?0xffde9d:0x14253d);
       text.setColor(active?'#1b1830':'#d0fdee');
     });
+    this.lastBeat=d.turn;
     const battleLabel='Turn '+d.turn+'. '+foeNames[f.i]+', '+f.hp+' HP. '+(bloom?'Bloom':heavy?'Heavy hit':open?'Exposed':this.incoming().ward?'Ward':'Strike')+', '+harm+' incoming. You have '+STATE.playerHP+' HP. Focus '+d.focus+' of 2. ';
     if(this.dial)this.dial.forEach((tick,k)=>tick.setFillStyle(k===(d.turn-1)%4?0xffe192:0x21315a));
     this.intent.setText((bloom?'BLOOM':open?'EXPOSED':heavy?(f.i===10?'CHIME':(f.i===9||f.i===11)?'DIVE':'HEAVY HIT'):this.incoming().ward?'WARD':'Strike')+' · '+harm+' damage').setColor(heavy?'#ffb475':'#ffedc2');
     const moves=this.moves();
-    const forecasts=moves.map((_,i)=>this.forecast(i));
+    const intent=this.incoming();
+    const forecasts=moves.map((_,i)=>this.forecast(i,moves,intent));
     const finish=forecasts.findIndex((v,i)=>v.win&&!(i===1&&d.cd));
     const danger=harm>=STATE.playerHP;
-    const tip=finish>=0?['Attack','Skill','Guard'][finish]+' wins before the enemy hits':
+    const tip=finish>=0?[charged?'Flare':'Attack','Skill','Guard'][finish]+' wins before the enemy hits':
       bloom?(charged?'Flare cancels Bloom · Triple hit':'Guard reduces Bloom damage'):
       f.i===11&&d.turn%5===1&&!d.cd?'Use skill to charge for Bloom':
       heavy?'Guard to counter for '+moves[2]+' damage':danger?'Lethal strike · Check HP':
@@ -2272,6 +2276,7 @@ class Duel extends Phaser.Scene{
     if(i===1&&d.cd){this.note.setText('Skill recharging · Choose another move');return}
     if(i===3&&(!hero.potions||STATE.playerHP===STATE.playerMaxHP)){this.note.setText(hero.potions?'Already at full health':'No potions left');return}
     this.index=i;this.draw();this.busy=true;
+    this.beats?.forEach(({tile,text})=>{tile.setVisible(false);text.setVisible(false)});
     const {heavy}=this.incoming();
     const {dealt,taken,win,after}=this.forecast(i);
     const flare=i===0&&d.focus===2;
@@ -2535,13 +2540,13 @@ function peakBackdrop(scene){
   });
   // One scene clock and a shared texture replace 36 independent shape tweens.
   if(lowMotion.matches)return;
-  const flakes=Array.from({length:36},(_,i)=>scene.add.image(0,0,'__WHITE')
+  const flakes=Array.from({length:scene.scene.key==='Duel'?18:36},(_,i)=>scene.add.image(0,0,'__WHITE')
     .setDisplaySize(i%2+1,2).setTint(aurora?(i%2?0xffbeed:0x69ffe3):eclipse?0xffcd70:0xe6ffff));
   let age=0;
   const drift=(_,ms)=>{
     age+=Math.min(ms,50);
     for(let i=0;i<flakes.length;i++){
-      const dot=flakes[i],visible=!lean||i<12;
+      const dot=flakes[i],visible=!lean||i<8;
       if(dot.visible!==visible)dot.setVisible(visible);
       if(!visible)continue;
       const t=(age/(2400+i*65)+i*.618)%1;
