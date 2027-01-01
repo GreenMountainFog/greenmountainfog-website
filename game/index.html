@@ -2,16 +2,17 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/images/favicon.svg">
 <meta name="theme-color" content="#091924">
 <title>The Journey: Eclipse | Free Turn-Based Browser RPG</title>
   <link rel="canonical" href="https://greenmountainfog.com/game/">
-  <meta name="description" content="Explore Evergreen, light the lanterns in Thornwood and battle the Veil Drake. Play a free turn-based fantasy RPG with touch or keyboard controls.">
+  <meta name="description" content="Explore Evergreen, light the lanterns in Thornwood and challenge the Bell Knight. Play a free turn-based fantasy RPG with touch or keyboard controls.">
   <meta property="og:title" content="The Journey: Eclipse | Free Turn-Based Browser RPG">
-  <meta property="og:description" content="Explore Evergreen, light the lanterns in Thornwood and battle the Veil Drake. Play a free turn-based fantasy RPG with touch or keyboard controls.">
+  <meta property="og:description" content="Explore Evergreen, light the lanterns in Thornwood and challenge the Bell Knight. Play a free turn-based fantasy RPG with touch or keyboard controls.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://greenmountainfog.com/game/">
   <meta property="og:site_name" content="Green Mountain Fog">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "The Journey: Eclipse", "url": "https://greenmountainfog.com/game/", "description": "Explore Evergreen, light the lanterns in Thornwood and battle the Veil Drake. Play a free turn-based fantasy RPG with touch or keyboard controls.", "genre": "Turn-based RPG", "gamePlatform": "Web browser", "playMode": "SinglePlayer", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "Green Mountain Fog", "url": "https://greenmountainfog.com/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "The Journey: Eclipse", "url": "https://greenmountainfog.com/game/", "description": "Explore Evergreen, light the lanterns in Thornwood and challenge the Bell Knight. Play a free turn-based fantasy RPG with touch or keyboard controls.", "genre": "Turn-based RPG", "gamePlatform": "Web browser", "playMode": "SinglePlayer", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "Green Mountain Fog", "url": "https://greenmountainfog.com/"}}</script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at center,#183c40,#081623 80%);color:#fff6d7;font: bold 14px ui-monospace,monospace;display:grid;grid-template-rows:auto 1fr auto;height:100vh;height:100dvh;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -156,6 +157,15 @@ body{grid-template-columns:minmax(0,1fr)}header,footer,#meters,#bars{min-width:0
 @media(orientation:landscape) and (max-height:540px) and (any-pointer:coarse){#timing{left:calc(env(safe-area-inset-left) + 9px);width:128px;white-space:normal;transform:none;text-align:center;top:calc(env(safe-area-inset-top) + 44px)}}
 #manual{color:#ffdf98;font-size:12px;min-width:28px;text-align:center}
 @media(max-width:520px){#status{display:none}header>*{padding-inline:2px}}
+#pack{grid-auto-rows:clamp(40px,7vh,56px);grid-auto-flow:dense}
+#best,.challenge{display:block;text-align:center;width:100%;margin-top:12px;color:var(--mint)}
+.challenge{border:1px solid var(--line);border-radius:9px;padding:14px 6px}
+#best:disabled{opacity:.75}
+#collection{margin-top:12px;border-top:1px solid var(--line)}
+#collection summary{color:var(--gold);padding:14px 0;cursor:pointer}
+#collection table{width:100%;font:14px/1.35 system-ui;border-collapse:collapse;text-align:left}
+#collection td,#collection th{padding:6px 3px;border-bottom:1px solid var(--line)}
+.owned{color:var(--mint)}.missing{color:#afc0ca}
 </style>
 <header><a href="/">‹ Home</a><a id="manual" href="/game/guide/" target="_blank" rel="noopener" aria-label="Open player guide in new tab">?</a><button id="fps" aria-label="Toggle ten-second frame rate check" aria-pressed="false">– FPS</button><output id="timing" hidden></output><small id="status">Local save</small><a href="?trial" id="trial">Peak Trial</a><button hidden id="bag">Bag</button><button id="reset">New game</button></header>
 <div id="meters" hidden><span id="vital"></span><div id="bars"><div id="life"></div><div id="xp"></div></div><button id="route" hidden>Guide</button><button id="peak" hidden>Lantern Peak</button><button id="hunt" hidden>Hunt again</button></div>
@@ -202,6 +212,6 @@ window.addEventListener('blur',clearControls);
 document.addEventListener('visibilitychange',clearControls);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
-<script src="js/main.js?v=eclipse-3"></script>
+<script src="js/main.js?v=frostbell-1"></script>
 </html>
 

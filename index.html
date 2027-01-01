@@ -30,24 +30,70 @@
     .questions details{border-top:1px solid var(--line);padding:1rem 0}
     .questions summary{font-weight:700;cursor:pointer;color:var(--dusk)}
     .questions p{margin:.75rem 0}
+  .service-col a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;color:var(--dusk)}
   </style>
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "@id": "https://greenmountainfog.com/#organization",
-    "hasOfferCatalog": {
-      "@type": "OfferCatalog", "name": "IT support",
-      "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Mac, PC and iPhone support", "url": "https://greenmountainfog.com/#services"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Malware and scam recovery", "url": "https://greenmountainfog.com/#services"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Small business Wi-Fi and point-of-sale setup", "url": "https://greenmountainfog.com/#services"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Device setup and lessons", "url": "https://greenmountainfog.com/#services"}}]
-    },
-    "name": "Green Mountain Fog",
-    "url": "https://greenmountainfog.com/",
-    "email": "hello@greenmountainfog.com",
-    "founder": {"@type": "Person", "name": "Noah Duncan"},
-    "areaServed": {"@type": "State", "name": "Vermont"},
-    "address": {"@type": "PostalAddress", "addressLocality": "Burlington", "addressRegion": "VT", "addressCountry": "US"},
-    "description": "One-on-one IT support and small-business technology help in Vermont."
-  }
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://greenmountainfog.com/#organization",
+  "hasOfferCatalog": {
+    "@type": "OfferCatalog",
+    "name": "IT support",
+    "itemListElement": [
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Mac, PC and iPhone support",
+          "url": "https://greenmountainfog.com/home-computer-help/"
+        }
+      },
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Malware and scam recovery",
+          "url": "https://greenmountainfog.com/scam-recovery/"
+        }
+      },
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Small business Wi-Fi and point-of-sale setup",
+          "url": "https://greenmountainfog.com/small-business-it/"
+        }
+      },
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Device setup and lessons",
+          "url": "https://greenmountainfog.com/home-computer-help/"
+        }
+      }
+    ]
+  },
+  "name": "Green Mountain Fog",
+  "url": "https://greenmountainfog.com/",
+  "email": "hello@greenmountainfog.com",
+  "founder": {
+    "@type": "Person",
+    "name": "Noah Duncan"
+  },
+  "areaServed": {
+    "@type": "State",
+    "name": "Vermont"
+  },
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Burlington",
+    "addressRegion": "VT",
+    "addressCountry": "US"
+  },
+  "description": "One-on-one IT support and small-business technology help in Vermont."
+}
   </script>
 </head>
 <body>
@@ -123,8 +169,8 @@
         <div class="service-col">
           <h3 class="col-title">Home computer help</h3>
           <dl class="service-list">
-            <div><dt>Mac, PC and iPhone help</dt><dd>Software problems, settings, updates, and the questions you’ve been saving up.</dd></div>
-            <div><dt>Malware and scam recovery</dt><dd>Clean up an infected computer, undo what a scam call or fake pop-up changed, and close the door it came through.</dd></div>
+            <div><dt><a href="/home-computer-help/">Mac, PC and iPhone help</a></dt><dd>Software problems, settings, updates, and the questions you’ve been saving up.</dd></div>
+            <div><dt><a href="/scam-recovery/">Malware and scam recovery</a></dt><dd>Clean up an infected computer, undo what a scam call or fake pop-up changed, and close the door it came through.</dd></div>
             <div><dt>Security hardening</dt><dd>Passwords, two-factor sign-in, backups and privacy settings, set up so you’re a harder target.</dd></div>
             <div><dt>Speed and storage cleanup</dt><dd>Free up space, clear out what’s slowing things down, and get startup back to normal.</dd></div>
             <div><dt>Email that behaves</dt><dd>Missing messages, sync problems, full inboxes, and accounts that work the same on every device.</dd></div>
@@ -132,7 +178,7 @@
           </dl>
         </div>
         <div class="service-col">
-          <h3 class="col-title">For small businesses</h3>
+          <h3 class="col-title"><a href="/small-business-it/">For small businesses</a></h3>
           <dl class="service-list">
             <div><dt>Point-of-sale setup</dt><dd>Registers, card readers, receipt printers, scanners, staff accounts, and someone there on launch day.</dd></div>
             <div><dt>Devices and Wi-Fi</dt><dd>Wi-Fi that reaches the back room, shared printers, and devices that are ready on day one.</dd></div>
@@ -211,7 +257,7 @@
         <li>
           <a href="/game/">
             <h3>The Journey</h3>
-            <p>Explore Thornwood in this free turn-based RPG. Choose a class, earn legendary gear and challenge the Veil Drake.</p>
+            <p>Explore Thornwood in this free turn-based RPG. Choose a class, earn legendary gear and challenge the Bell Knight on Lantern Peak.</p>
             <span class="build-where">Play The Journey</span>
           </a>
         </li>
@@ -232,7 +278,7 @@
   <footer class="footer">
     <p>© 2027 Green Mountain Fog, Burlington, Vermont</p>
     <p><a href="/beacon/">Beacon Bay</a> &nbsp;·&nbsp; <a href="/game/">The Journey</a></p>
-    <p><a href="/game/guide/">The Journey player guide</a></p>
+    <p><a href="/game/guide/">The Journey player guide</a> &nbsp;·&nbsp; <a href="/game/?bell">Play Frost Bell</a></p>
   </footer>
 
   <script src="/js/site.js" defer></script>

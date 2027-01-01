@@ -606,7 +606,8 @@ const catalog=[
  ['Elara’s edge','Sword',24,2],['Pine guard','Armor',3,1],['Trail stone','Charm',3,1],
  ['Hawkeye','Bow',17,2],['Moon branch','Staff',22,2],['Night mail','Armor',5,2],
  ['Sun shard','Charm',7,2],['Dawnbreaker','Sword',32,3],['Starstring','Bow',24,3],['Dawnlight','Staff',30,3],
- ['Rime coat','Armor',10,3],['Ember heart','Charm',15,3],['Starfall','Charm',21,3],['Scale mail','Armor',15,3]
+ ['Rime coat','Armor',10,3],['Ember heart','Charm',15,3],['Starfall','Charm',21,3],['Scale mail','Armor',15,3],
+ ['Chime core','Charm',26,3],['Frostguard','Armor',19,3]
 ].map(([name,type,power,rank],id)=>({id,name,type,power,rank,slot:type==='Armor'?1:type==='Charm'?2:0}));
 const grades=['Common','Enchanted','Rare','Legendary'],hues=['#c1d4d5','#82e2c0','#b8afff','#ffcc71'];
 const hero={job:-1,gear:[],bag:[],potions:3,kills:0,level:1,xp:0,hunt:0,wounds:{}};
@@ -637,7 +638,7 @@ function beginJob(n){
 function choose(go){
  if(panel.open)return;
  clearControls();
- panel.innerHTML='<small>'+(trial?'PEAK TRIAL  /  LEVEL 8':'EVERGREEN  /  CHARACTER')+'</small><h1 id="heading">Choose your class</h1><p>'+(checkpoint?'Your village progress carries over. ':'')+'All classes can equip any weapon.</p>';
+ panel.innerHTML='<small>'+(bellTrial?'FROST BELL  /  LEVEL 10':trial?'PEAK TRIAL  /  LEVEL 8':'EVERGREEN  /  CHARACTER')+'</small><h1 id="heading">Choose your class</h1><p>'+(checkpoint?'Your village progress carries over. ':'')+'All classes can equip any weapon.</p>';
  classes.forEach((c,i)=>{
    const b=document.createElement('button');b.className='choice';
    const img=game.textures.get(heroKey(i,'down')).getSourceImage().toDataURL();
@@ -646,14 +647,20 @@ function choose(go){
      beginJob(i);
      if(trial){
        Object.assign(STATE,{phase:'end',questStarted:true,lights:7,itemCount:3,items:{sword:true,shield:true,map:true}});
-       Object.assign(hero,{level:8,gear:[10+i,8,9],bag:[i,3,4,5,6,7],kills:63});
+       Object.assign(hero,{level:bellTrial?10:8,gear:[10+i,bellTrial?13:8,bellTrial?14:9],bag:[i,3,4,5,6,7],kills:63});
        STATE.playerHP=STATE.playerMaxHP=stats().hp;
-       restorePeak({});hero.peak.active=true;
+       restorePeak(bellTrial?{peak:{rank:2}}:{});hero.peak.active=true;
      }
      panel.close();go();
    };
    panel.append(b);
  });
+ if(!bellTrial){
+   const link=document.createElement('a');
+   link.className='challenge';link.href='?bell';
+   link.textContent='Frost Bell · Level 10 challenge ↗';
+   panel.append(link);
+ }
  panel.showModal();
 }
 function heroKey(i,d){return 'role'+i+'_'+d}
@@ -696,11 +703,37 @@ function itemIcon(item){
  }
  item.icon=cvs.toDataURL();return item.icon;
 }
+// Evaluate weapons with the current hero’s attribute scaling, exactly as in damage().
+function gearPlan(){
+ const best=hero.gear.slice(),s=stats();
+ const value=item=>item.power+(item.slot?0:Math.round(({Sword:s.strength,Bow:s.dexterity,Staff:s.magic})[item.type]*1.4));
+ for(const id of hero.bag){
+   const item=catalog[id],current=catalog[best[item.slot]];
+   if(!current||value(item)>value(current))best[item.slot]=id;
+ }
+ return best;
+}
+function wearBest(){
+ const next=gearPlan();
+ hero.bag=[...hero.bag,...hero.gear].filter(id=>id!==null&&!next.includes(id));
+ hero.gear=next;
+}
+function peakJournal(){
+ const found=new Set([...hero.gear,...hero.bag]);
+ const rows=[[8,14,13],[9,15,16],[10,17,18]];
+ const count=rows.reduce((n,[_,a,b])=>n+Number(found.has(a))+Number(found.has(b)),0);
+ return '<details id="collection"><summary>Summit collection · '+count+'/6</summary>'+
+ '<p>Win a boss fight on each trail to collect both rewards. Select a trophy in the backpack to equip it.</p>'+
+ '<table><thead><tr><th>Boss</th><th>Wolf</th><th>Owl</th></tr></thead><tbody>'+
+ rows.map(([id,a,b])=>'<tr><th>'+foeNames[id]+'</th>'+[a,b].map(i=>'<td class="'+(found.has(i)?'owned':'missing')+'">'+(found.has(i)?'✓ ':'')+catalog[i].name+'</td>').join('')+'</tr>').join('')+
+ '</tbody></table></details>';
+}
 function inventory(selected=hero.bag[0]??hero.gear[0]){
  if(!activeRoom||STATE.combatActive)return;
  if(!panel.open){
    clearControls();held.clear();saveProgress();bagPaused=true;clearSample();game.loop.sleep();panel.showModal();
  }
+ const expanded=!!el('collection')?.open;
  el('bag').textContent='Bag';
  const item=catalog[selected],worn=hero.gear.includes(selected),old=catalog[hero.gear[item.slot]];
  const stat=['attack','armor','bonus damage'][item.slot];
@@ -709,7 +742,13 @@ function inventory(selected=hero.bag[0]??hero.gear[0]){
  '<p>'+STATE.playerHP+'/'+STATE.playerMaxHP+' HP · '+damage()+' attack · '+defense()+' armor<br>Lv '+hero.level+' · '+(hero.level===100?'MAX':hero.xp+'/'+xpNeeded(hero.level)+' XP')+'<br>STR '+stats().strength+' · DEX '+stats().dexterity+' · MAG '+stats().magic+'</p><small>EQUIPPED</small><div id="gear"></div>'+
  '<small>BACKPACK</small><div id="pack"></div><div id="details"><p><strong style="color:'+hues[item.rank]+'">'+item.name+'</strong> · '+grades[item.rank]+' '+item.type+
  '<br>+'+item.power+' '+stat+(worn?' · Equipped':' · '+(diff>0?'+':'')+diff+' vs equipped')+'</p></div>'+
- '<div class="row"><button id="drink">Heal × '+hero.potions+'</button><button id="save">Save</button><button id="equip" class="primary">'+(worn?'Unequip':'Equip')+'</button></div>';
+ '<div class="row"><button id="drink">Heal × '+hero.potions+'</button><button id="save">Save</button><button id="equip" class="primary">'+(worn?'Unequip':'Equip')+'</button></div>'+
+ '<button id="best">Equip strongest gear</button>'+peakJournal();
+ el('collection').open=expanded;
+ const best=el('best');
+ best.disabled=gearPlan().every((v,i)=>v===hero.gear[i]);
+ if(best.disabled)best.textContent='Strongest gear equipped';
+ best.onclick=()=>{wearBest();saveProgress();updateVitals();inventory(hero.gear[0])};
  const draw=(id,i,equipped)=>{
    const g=catalog[id],btn=document.createElement('button');
    btn.disabled=!g;
@@ -719,7 +758,7 @@ function inventory(selected=hero.bag[0]??hero.gear[0]){
      btn.style.setProperty('--rarity',hues[g.rank]);
      if(id===selected)btn.className='selected';
      if(!equipped&&!g.slot)btn.style.gridRow='span 2';
-     btn.onclick=()=>inventory(id);
+     btn.onclick=()=>{inventory(id);el('details').scrollIntoView({block:'nearest'})};
    }else btn.textContent=['Weapon','Armor','Charm'][i];
    el(equipped?'gear':'pack').append(btn);
  };
@@ -934,14 +973,15 @@ function damage(){
  return power()+Math.round((weaponType()==='Sword'?s.strength:weaponType()==='Bow'?s.dexterity:s.magic)*1.4);
 }
 
-const trial=new URLSearchParams(location.search).has('trial');
-const saveKey=trial?'gmf.journey.trial.v1':'gmf.journey.v1';
+const bellTrial=new URLSearchParams(location.search).has('bell');
+const trial=bellTrial||new URLSearchParams(location.search).has('trial');
+const saveKey=bellTrial?'gmf.journey.bell.v1':trial?'gmf.journey.trial.v1':'gmf.journey.v1';
 if(trial){
   el('trial').href='?story';
   el('trial').textContent='Story';
   el('reset').textContent='Reset trial';
-  el('region').textContent='Peak Trial';
-  el('guide').textContent='Start at level 8 with legendary gear. Your story save stays separate.';
+  el('region').textContent=bellTrial?'Frost Bell':'Peak Trial';
+  el('guide').textContent=bellTrial?'Start on ascent three. Story and Peak Trial saves stay separate.':'Start at level 8 with legendary gear. Your story save stays separate.';
 }
 const notice=document.getElementById('status');
 let seed=Date.now(), checkpoint=null, activeRoom=null, previous='', resetting=false;
@@ -1015,7 +1055,7 @@ window.addEventListener('pagehide',saveProgress);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress()});
 document.getElementById('reset').onclick=function(){
   this.blur();
-  if(!confirm(trial?'Restart your Peak Trial? Your story save stays separate.':'Start a new journey? This erases your progress in this browser.'))return;
+  if(!confirm(bellTrial?'Restart Frost Bell? Other saves stay separate.':trial?'Restart your Peak Trial? Your story save stays separate.':'Start a new journey? This erases your progress in this browser.'))return;
   try{localStorage.removeItem(saveKey)}catch{notice.textContent='Reset failed';return}
   resetting=true;
   location.reload();
@@ -1121,7 +1161,7 @@ class BootScene extends Phaser.Scene {
     const title=(y,t,size,color)=>ending.add(this.add.text(192,y,t,{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:size+'px',color,stroke:'#112238',strokeThickness:3}).setOrigin(.5));
     title(22,'G R E E N   M O U N T A I N   F O G',9,'#ffd996');
     title(58,'THE JOURNEY',36,'#fff0bc');
-    title(92,trial?'✦   P E A K   T R I A L   ✦':'✦   E V E R G R E E N   ✦',10,'#ffe2af');
+    title(92,bellTrial?'✦   F R O S T   B E L L   ✦':trial?'✦   P E A K   T R I A L   ✦':'✦   E V E R G R E E N   ✦',10,'#ffe2af');
     const ribbon=this.add.graphics();
     ribbon.fillStyle(0x0b1c2c).fillRoundedRect(122,196,140,32,6);
     ribbon.lineStyle(1,0xffca79).strokeRoundedRect(122,196,140,32,6);
@@ -2016,7 +2056,7 @@ class Woods extends Phaser.Scene{
     this.field(act);
   }
 }
-const foeNames=['Briar Scout','Mist Archer','Bridge Guard','Ash Seer','Thorn Knight','Thorn King','Rime Wolf','Dusk Owl','Ember Stag','Veil Drake'];
+const foeNames=['Briar Scout','Mist Archer','Bridge Guard','Ash Seer','Thorn Knight','Thorn King','Rime Wolf','Dusk Owl','Ember Stag','Veil Drake','Bell Knight'];
 class Duel extends Phaser.Scene{
   constructor(){super('Duel')}
   create({woods,f}){
@@ -2073,6 +2113,7 @@ class Duel extends Phaser.Scene{
     this.names=[88,296].map(x=>caption(this,x,13,'',11));
     this.turn=caption(this,192,15,'',10);
     this.intent=caption(this,192,48,'',11);
+    this.dial=f.i===10?Array.from({length:4},(_,k)=>this.add.rectangle(171+k*14,65,11,4,0x29385a)):null;
     this.note=caption(this,192,196,'',11);
     this.buttons=Array.from({length:4},(_,i)=>{
       const x=49+i*95;
@@ -2101,11 +2142,11 @@ class Duel extends Phaser.Scene{
     if(this.f.peak){
       const turn=hero.duel.turn, i=this.f.i;
       const fury=i===9&&this.f.hp<=this.f.max/2;
-      const heavy=i===9?(turn%4===2||fury&&turn%4===3):i===6?turn%2===0:i===7?turn%4===3:turn%3===0;
-      const power=[19,23,30,32][i-6]+Math.min(90,hero.peak.rank*2);
+      const heavy=i===10?turn%2===0:i===9?(turn%4===2||fury&&turn%4===3):i===6?turn%2===0:i===7?turn%4===3:turn%3===0;
+      const power=[19,23,30,32,38][i-6]+Math.min(90,hero.peak.rank*2);
       const armor=defense()+(i>=8&&hero.peak.trail===1?6:0);
-      const ward=(i===7||i===9)&&turn%4===1;
-      return {heavy,harm:Math.max(1,power*(heavy?2:1)-armor),ward};
+      const ward=(i===7||i===9||i===10)&&turn%4===1;
+      return {heavy,harm:Math.max(1,power*(heavy?2:1)-armor),ward,open:i===10&&turn%4===3};
     }
     const heavy=(hero.duel.turn+(this.f.i%2))%3===0;
     const power=(this.f.boss?22:10+this.f.i)+Math.min(75,hero.hunt);
@@ -2115,8 +2156,10 @@ class Duel extends Phaser.Scene{
     return damage()+(this.f.i>=8&&hero.peak.trail===0?12:0);
   }
   moves(){
-    const {heavy,ward}=this.incoming();
-    return [hero.duel.focus===2?2*this.strike():ward?Math.ceil(this.strike()/2):this.strike(),this.skillPower(),heavy?this.strike():0,0];
+    const {heavy,ward,open}=this.incoming();
+    const hit=hero.duel.focus===2?2*this.strike():ward?Math.ceil(this.strike()/2):this.strike();
+    const bonus=n=>open?Math.floor(n*1.5):n;
+    return [bonus(hit),bonus(this.skillPower()),heavy?this.strike():0,0];
   }
   forecast(i){
     const {heavy,harm}=this.incoming();
@@ -2132,7 +2175,7 @@ class Duel extends Phaser.Scene{
     return this.strike()+[s.strength,s.dexterity*2+6,s.magic+3][hero.job];
   }
   draw(){
-    const f=this.f,d=hero.duel,{heavy,harm}=this.incoming();
+    const f=this.f,d=hero.duel,{heavy,harm,open}=this.incoming();
     const g=this.bars;g.clear();
     [STATE.playerHP,f.hp].forEach((hp,i)=>{
       const x=6+208*i;
@@ -2143,17 +2186,18 @@ class Duel extends Phaser.Scene{
     });
     this.turn.setText('T'+d.turn);
     const charged=d.focus===2;
-    this.intent.setText((heavy?(f.i===9?'DIVE':'HEAVY HIT'):this.incoming().ward?'WARD':'Strike')+' · '+harm+' damage').setColor(heavy?'#ffb475':'#ffedc2');
+    if(this.dial)this.dial.forEach((tick,k)=>tick.setFillStyle(k===(d.turn-1)%4?0xffe192:0x21315a));
+    this.intent.setText((open?'EXPOSED':heavy?(f.i===10?'CHIME':f.i===9?'DIVE':'HEAVY HIT'):this.incoming().ward?'WARD':'Strike')+' · '+harm+' damage').setColor(heavy?'#ffb475':'#ffedc2');
     const moves=this.moves();
     const forecasts=moves.map((_,i)=>this.forecast(i));
     const finish=forecasts.findIndex((v,i)=>v.win&&!(i===1&&d.cd));
     const danger=harm>=STATE.playerHP;
     const tip=finish>=0?['Attack','Skill','Guard'][finish]+' wins before the enemy hits':
       heavy?'Guard to counter for '+moves[2]+' damage':danger?'Lethal strike · Check HP':
-      charged?'Flare · Double hit, ignores wards':this.incoming().ward?'Ward · Skills and Flare pierce':'Skill or counter builds Focus';
+      open?'Exposed · Deal 50% more damage':charged?'Flare · Double hit, ignores wards':this.incoming().ward?'Ward · Skills and Flare pierce':'Skill or counter builds Focus';
     this.note.setText(tip+' · Focus '+d.focus+'/2').setColor(danger&&finish<0?'#ffb475':'#ffedc2');
     const net=forecasts[3].after-STATE.playerHP;
-    const lines=[(charged?'Flare':'Attack')+'\n'+moves[0]+' dmg',profession().skill+'\n'+(d.cd?d.cd+' turn'+(d.cd>1?'s':''):this.skillPower()+' dmg'),'Guard\n'+(heavy?moves[2]+' dmg':Math.ceil(harm*.25)+' HP lost'),'Potion ×'+hero.potions+'\n'+(net>0?'+':'')+net+' net HP'];
+    const lines=[(charged?'Flare':'Attack')+'\n'+moves[0]+' dmg',profession().skill+'\n'+(d.cd?d.cd+' turn'+(d.cd>1?'s':''):moves[1]+' dmg'),'Guard\n'+(heavy?moves[2]+' dmg':Math.ceil(harm*.25)+' HP lost'),'Potion ×'+hero.potions+'\n'+(net>0?'+':'')+net+' net HP'];
     const preview=forecasts[this.index];
     el('guide').textContent='Focus '+d.focus+'/2 · '+(this.index===1&&d.cd?'Skill recharging':this.index===3&&(!hero.potions||STATE.playerHP===STATE.playerMaxHP)?'Potion unavailable':preview.win?'Finishing blow':preview.after<=0?'This move leads to defeat':preview.after+' HP after this turn');
     this.buttons.forEach(({box,label},i)=>{
@@ -2231,6 +2275,12 @@ class Duel extends Phaser.Scene{
     });
     this.time.delayedCall(430,()=>{
       if(win){this.leave();this.woods.hit(f,dealt);return}
+      if(!reduced&&f.i===10&&heavy){
+        for(const radius of [12,23]){
+          const wave=this.add.circle(292,110,radius,0,0).setStrokeStyle(2,0xffedb0);
+          this.tweens.add({targets:wave,scale:4,alpha:0,duration:360,onComplete:()=>wave.destroy()});
+        }
+      }
       if(!reduced&&(taken||i===2))this.tweens.add({targets:this.b,x:256,duration:125,yoyo:true});
       this.note.setText(taken?'Enemy hits for '+taken+' HP':i===2?'Blocked!':'Frozen · Enemy skips a turn');
       if(taken)flash(this.a,0xff9160);
@@ -2328,27 +2378,32 @@ class Homecoming extends Phaser.Scene{
 // Keep the expedition independent of the six Thornwood kill flags.
 function restorePeak(h) {
   const s=h.peak||{};
+  // An older save can have an encounter in progress on any ascent.
+  // Preserve that boss until its reward is claimed.
+  const rank=Phaser.Math.Clamp(s.rank|0,0,9999);
+  const underway=[0,1].includes(s.trail);
   hero.peak={
-    rank:Phaser.Math.Clamp(s.rank|0,0,9999),
+    rank,
     trail:[0,1].includes(s.trail)?s.trail:null,
     stage:s.stage===1&&[0,1].includes(s.trail)?1:0,
     wound:Math.max(0,s.wound|0),
     // Keep pre-Eclipse encounters intact if an old save is mid-climb.
-    eclipse:s.eclipse===true || (s.trail==null && !!(s.rank&1)),
+    eclipse:underway?s.eclipse===true:rank%3===1,
+    bell:underway?s.bell===true:rank%3===2,
     active:!!s.active
   };
 }
 function peakFoe(){
-  const s=hero.peak, boss=!!s.stage, i=boss?(s.eclipse?9:8):6+s.trail;
-  const max=[172,145,340,415][i-6]+Math.min(100,s.rank)*(boss?35:16);
+  const s=hero.peak, boss=!!s.stage, i=boss?(s.bell?10:s.eclipse?9:8):6+s.trail;
+  const max=[172,145,340,415,505][i-6]+Math.min(100,s.rank)*(boss?35:16);
   return {i,boss,peak:true,max,hp:Phaser.Math.Clamp(s.wound||max,1,max)};
 }
 function peakBackdrop(scene){
-  const eclipse=hero.peak.eclipse;
-  landscape(scene,eclipse?'eclipse':'aurora',384,256,(ctx,r)=>{
+  const {eclipse,bell}=hero.peak;
+  landscape(scene,bell?'bell-sky':eclipse?'eclipse':'aurora',384,256,(ctx,r)=>{
     const rand=new Phaser.Math.RandomDataGenerator(['night on the long trail']);
     const gradient=ctx.createLinearGradient(0,0,0,156);
-    (eclipse?['#110d2b','#481c57','#bb365d','#ffb458']:['#0a142f','#243663','#83527b','#fead90']).forEach((c,i)=>gradient.addColorStop(i/3,c));
+    (bell?['#061d39','#165074','#42b7ae','#e8ffe6']:eclipse?['#110d2b','#481c57','#bb365d','#ffb458']:['#0a142f','#243663','#83527b','#fead90']).forEach((c,i)=>gradient.addColorStop(i/3,c));
     r(0,0,384,256,gradient);
     for(let i=0;i<135;i++)r(rand.between(0,383),rand.between(0,112),1,1,'#cce7fc');
     for(let j=0;j<2;j++)for(let x=0;x<384;x+=2){
@@ -2360,6 +2415,18 @@ function peakBackdrop(scene){
     for(const [radius,c] of [[24,'#ffeec31a'],[19,'#fff8bd29'],[14,'#ffedc6']]){
       for(let y=-radius;y<=radius;y++){
         const w=Math.round(Math.sqrt(radius*radius-y*y));r(247-w,77+y,w*2+1,1,c);
+      }
+    }
+    if(bell){
+      // The suspended dial behind the knight echoes the four-beat cycle.
+      for(let a=0;a<48;a++){
+        const rad=a*Math.PI/24;
+        for(let n=32;n<(a%12===0?44:a%3===0?38:34);n++){
+          r(192+Math.round(Math.cos(rad)*n),94+Math.round(Math.sin(rad)*n),2,2,a%12===0?'#ffd184':'#c4fff8');
+        }
+      }
+      for(let y=-21;y<=21;y++){
+        const w=Math.floor(Math.sqrt(441-y*y));r(192-w,94+y,w*2+1,1,'#c6fff5');
       }
     }
     if(eclipse){
@@ -2384,7 +2451,7 @@ function peakBackdrop(scene){
       const h=rand.between(11,37);
       for(let y=0;y<h;y++){const w=Math.floor((y%9+y)/6);r(x-w,151-h+y,w*2+1,1,'#0c2039')}
     }
-    r(0,148,384,108,'#7296c3');r(0,150,384,2,'#f1f2ed');
+    r(0,148,384,108,bell?'#53989d':'#7296c3');r(0,150,384,2,'#f1f2ed');
     for(let i=0;i<180;i++)r(rand.between(0,384),rand.between(151,232),rand.between(2,24),1,i%3?'#98bddb':'#d9eefd');
     if(eclipse)r(0,148,384,34,'#93244366');
     r(0,181,384,75,'#0b1b32');
@@ -2481,12 +2548,32 @@ const beasts=[
 '   42  32  332',
 '  552  42   42',
 '      552  552'
+],[
+'    6     5     6',
+'    56   565   65',
+'    4555555555554',
+'     34444444443',
+'     43322222334',
+'  5  43266266234  5',
+' 565 43222222234 565',
+'544454445555544454445',
+'433345566666665543334',
+' 3432244556554422343',
+'  32 34444544443 23',
+' 553 34445654443 355',
+' 4333444566654443334',
+'  2 3444456544443 2',
+'   344444454444443',
+'  45555555555555554',
+'  33333222222233333',
+'    33   565   33',
+'   4554   5   4554'
 ]];
 function beastArt(scene,i){
   const key='peak-'+i;
   if(scene.textures.exists(key))return key;
   const g=scene.make.graphics({add:false}),rows=beasts[i-6];
-  const colors=i===9?[0,0x160e29,0x311842,0x73335e,0xd8546c,0xffb45a,0xfffaba]:[0,0x081529,0x142039,0x354475,i===7?0xab83bf:0x53adbd,0xe2fffa,0xffbc53];
+  const colors=i===10?[0,0x06192c,0x10253a,0x225470,0x56cccb,0xffbc55,0xfff9c5]:i===9?[0,0x160e29,0x311842,0x73335e,0xd8546c,0xffb45a,0xfffaba]:[0,0x081529,0x142039,0x354475,i===7?0xab83bf:0x53adbd,0xe2fffa,0xffbc53];
   for(const edge of [1,0])rows.forEach((line,y)=>[...line].forEach((c,x)=>{
     if(+c)fr(g,x+2-edge,22-rows.length+y-edge,1+edge*2,1+edge*2,colors[edge?1:+c]);
   }));
@@ -2507,7 +2594,7 @@ class Summit extends Phaser.Scene{
     el('hunt').hidden=false;el('hunt').textContent='Village';
     el('hunt').onclick=()=>this.home();
     this.events.once('shutdown',()=>{el('hunt').hidden=true;el('hunt').textContent='Hunt again'});
-    caption(this,192,19,(s.eclipse?'ECLIPSE  /  ASCENT ':'LANTERN PEAK  /  ASCENT ')+(s.rank+1),13);
+    caption(this,192,19,(s.bell?'FROST BELL  /  ASCENT ':s.eclipse?'ECLIPSE  /  ASCENT ':'LANTERN PEAK  /  ASCENT ')+(s.rank+1),13);
     this.message=caption(this,192,44,'',10);
     this.options=s.trail===null?[0,1]:[s.trail];
     this.cards=this.options.map(trail=>{
@@ -2539,9 +2626,9 @@ class Summit extends Phaser.Scene{
   select(i){if(this.options.length>1){this.index=i;this.refresh()}}
   refresh(){
     const s=hero.peak;
-    this.message.setText(s.stage?(s.eclipse?'The drake dives twice below half health.':'The last flame burns between his antlers.'):s.trail===null?(s.eclipse?'Eclipse · Choose a blessing for the drake.':'Choose a trail. Win its blessing for the stag.'):'Your rival still bears its wounds.');
+    this.message.setText(s.bell?(s.stage?'Guard each chime. Strike on beat three.':s.trail===null?'Wolf · Chime core   /   Owl · Frostguard':'Your rival still bears its wounds.'):s.stage?(s.eclipse?'The drake dives twice below half health.':'The last flame burns between his antlers.'):s.trail===null?(s.eclipse?'Eclipse · Choose a blessing for the drake.':'Choose a trail. Win its blessing for the stag.'):'Your rival still bears its wounds.');
     for(const {box,trail} of this.cards)box.setStrokeStyle(2,this.index===trail?0xffd880:0x487485);
-    el('guide').textContent=s.eclipse?(s.stage?'Guard each dive. Use Flare to pierce the ward.':'Win the wolf’s blessing for Starfall or the owl’s for Scale mail. Defeat the Veil Drake to claim it.'):s.stage?'Defeat the Ember Stag to earn legendary gear. Guard when it charges.':'Tap a rival to fight. Its blessing lasts until you defeat the Ember Stag.';
+    el('guide').textContent=s.bell?'The Bell Knight wards, chimes, opens, then chimes again. Guard both chimes.':s.eclipse?(s.stage?'Guard each dive. Use Flare to pierce the ward.':'Win the wolf’s blessing for Starfall or the owl’s for Scale mail. Defeat the Veil Drake to claim it.'):s.stage?'Defeat the Ember Stag to earn legendary gear. Guard when it charges.':'Tap a rival to fight. Its blessing lasts until you defeat the Ember Stag.';
   }
   update(){
     const d=window.touchDir;
@@ -2565,20 +2652,20 @@ class Summit extends Phaser.Scene{
     s.wound=0;
     let prize;
     if(f.boss){
-      const id=s.eclipse?(s.trail?16:15):(s.trail?13:14);
+      const id=f.i===10?(s.trail?18:17):f.i===9?(s.trail?16:15):(s.trail?13:14);
       prize=catalog[id].name;
       if(hero.bag.includes(id)||hero.gear.includes(id)){
         hero.potions=Math.min(9,hero.potions+2);prize='Potion refill';
       }else loot(id);
-      s.rank=Math.min(9999,s.rank+1);s.stage=0;s.trail=null;s.eclipse=!!(s.rank&1);
+      s.rank=Math.min(9999,s.rank+1);s.stage=0;s.trail=null;s.eclipse=s.rank%3===1;s.bell=s.rank%3===2;
     }else{
       s.stage=1;prize=s.trail?'Owl · +6 armor':'Wolf · +12 attack';
     }
     const xp=(f.boss?125:55)+s.rank*8;
     STATE.playerHP=STATE.playerMaxHP;gain(this,xp);updateVitals();saveProgress();
     this.message.setText(prize+'  /  '+(hero.level===100?'MAX LEVEL':'+'+xp+' XP'));
-    const rewardTitle=f.boss?(f.i===9?'ECLIPSE CLEARED':'SUMMIT CLEARED'):'BLESSING EARNED';
-    const next=f.boss?(s.eclipse?'Next ascent · Veil Drake':'Next ascent · Ember Stag'):'Next · '+foeNames[peakFoe().i];
+    const rewardTitle=f.boss?(f.i===10?'BELL SILENCED':f.i===9?'ECLIPSE CLEARED':'SUMMIT CLEARED'):'BLESSING EARNED';
+    const next=f.boss?(s.bell?'Next ascent · Bell Knight':s.eclipse?'Next ascent · Veil Drake':'Next ascent · Ember Stag'):'Next · '+foeNames[peakFoe().i];
     const award=caption(this,192,218,rewardTitle+'  ·  '+prize+'\n'+next,12);
     award.setDepth(30);
     this.add.rectangle(192,218,384,70,0x0b1b32).setDepth(29);
