@@ -2161,6 +2161,7 @@ class Duel extends Phaser.Scene{
       box.setFillStyle(i===this.index?0x36586a:0x142f40).setStrokeStyle(i===this.index?2:1,i===this.index?0xffd782:0x426378);
       if(i===0&&charged)box.setFillStyle(0x68395d).setStrokeStyle(2,0xffcf7a);
       const result=forecasts[i];
+      if(i===3&&off)lines[i]=hero.potions?"Potion ×"+hero.potions+"\nFull HP":"Potion\nEmpty";
       if(!off&&(result.win||result.after<=0)){
         const color=result.win?0x18493e:0x572936;
         box.setFillStyle(color);
