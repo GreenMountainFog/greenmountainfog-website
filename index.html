@@ -3,14 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Burlington, VT IT Support for Home &amp; Business | Green Mountain Fog</title>
+  <title>IT Support in Burlington, VT | Green Mountain Fog</title>
+  <!-- gmf:publisher --><!-- /gmf:publisher -->
   <link rel="canonical" href="https://greenmountainfog.com/">
   <meta name="description" content="Get one-on-one Mac, PC and iPhone help in Burlington, VT. Book remote or in-person support for scam recovery, Wi-Fi, backups and small business systems.">
-  <meta property="og:title" content="Green Mountain Fog | Patient IT help in Vermont">
+  <meta property="og:site_name" content="Green Mountain Fog">
+  <meta property="og:title" content="Green Mountain Fog | IT Support in Burlington, VT">
   <meta property="og:description" content="Clear IT help when the technology gets foggy. One-on-one support for Vermont homes and small businesses.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://greenmountainfog.com/">
   <meta property="og:image" content="https://greenmountainfog.com/images/og-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Green Mountain Fog’s view across Lake Champlain at sunset">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#161a3d">
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
@@ -33,6 +38,14 @@
     .questions p{margin:.75rem 0}
   .quote a{text-decoration:underline;text-underline-offset:.19em;color:inherit}
     .service-col a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;color:var(--dusk)}
+    .reading{padding:2.5rem max(var(--gutter), (100% - var(--max)) / 2) 3rem}
+    .reading h2{font-size:var(--step-2)}
+    .reading ul{display:grid;gap:1.4rem;margin-top:1.5rem}
+    .reading li{border-top:1px solid var(--line);padding-top:1rem}
+    .reading a{color:var(--dusk);text-underline-offset:.22em;text-decoration-thickness:1px}
+    .reading li a{font-weight:700}
+    .reading p{color:var(--muted);margin-top:.35rem;font-size:1.06rem}
+    @media(min-width:800px){.reading ul{grid-template-columns:repeat(3,1fr)}}
   </style>
   <script type="application/ld+json">
 {
@@ -97,6 +110,21 @@
   "description": "One-on-one IT support and small-business technology help in Vermont."
 }
   </script>
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://greenmountainfog.com/#website",
+      "name": "Green Mountain Fog",
+      "url": "https://greenmountainfog.com/",
+      "publisher": {
+        "@id": "https://greenmountainfog.com/#organization"
+      },
+      "inLanguage": "en-US"
+    }
+  ]
+}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -158,7 +186,7 @@
         <li class="quote"><q>My email shows up on my phone but not on my computer.</q><span><a href="/home-computer-help/#email">Email setup and sync →</a></span></li>
         <li class="quote"><q>I got a new iPhone and I’m afraid of losing my photos.</q><span><a href="/home-computer-help/#transfer">Setup and transfer →</a></span></li>
         <li class="quote"><q>We open Saturday and the card reader won’t talk to the register.</q><span><a href="/small-business-it/#register">Point-of-sale setup →</a></span></li>
-        <li class="quote"><q>I use the same password for everything. Is that bad?</q><span><a href="#services">Security hardening →</a></span></li>
+        <li class="quote"><q>I use the same password for everything. Is that bad?</q><span><a href="/home-computer-help/#security">Password and account help →</a></span></li>
       </ul>
     </section>
 
@@ -173,17 +201,17 @@
           <dl class="service-list">
             <div><dt><a href="/home-computer-help/">Mac, PC and iPhone help</a></dt><dd>Software problems, settings, updates, and the questions you’ve been saving up.</dd></div>
             <div><dt><a href="/scam-recovery/">Malware and scam recovery</a></dt><dd>Clean up an infected computer, undo what a scam call or fake pop-up changed, and close the door it came through.</dd></div>
-            <div><dt>Security hardening</dt><dd>Passwords, two-factor sign-in, backups and privacy settings, set up so you’re a harder target.</dd></div>
-            <div><dt>Speed and storage cleanup</dt><dd>Free up space, clear out what’s slowing things down, and get startup back to normal.</dd></div>
-            <div><dt>Email that behaves</dt><dd>Missing messages, sync problems, full inboxes, and accounts that work the same on every device.</dd></div>
-            <div><dt>Setup and lessons</dt><dd>A new computer or phone set up and moved over from the old one, plus one-on-one lessons at your pace.</dd></div>
+            <div><dt><a href="/home-computer-help/#security">Account security</a></dt><dd>Passwords, two-factor sign-in, backups and privacy settings, set up so you’re a harder target.</dd></div>
+            <div><dt><a href="/home-computer-help/#storage">Speed and storage cleanup</a></dt><dd>Free up space, clear out what’s slowing things down, and get startup back to normal.</dd></div>
+            <div><dt><a href="/home-computer-help/#email">Email setup and sync</a></dt><dd>Missing messages, sync problems, full inboxes, and accounts that work the same on every device.</dd></div>
+            <div><dt><a href="/home-computer-help/#lesson">Setup and lessons</a></dt><dd>A new computer or phone set up and moved over from the old one, plus one-on-one lessons at your pace.</dd></div>
           </dl>
         </div>
         <div class="service-col">
           <h3 class="col-title"><a href="/small-business-it/">For small businesses</a></h3>
           <dl class="service-list">
-            <div><dt>Point-of-sale setup</dt><dd>Registers, card readers, receipt printers, scanners, staff accounts, and someone there on launch day.</dd></div>
-            <div><dt>Devices and Wi-Fi</dt><dd>Wi-Fi that reaches the back room, shared printers, and devices that are ready on day one.</dd></div>
+            <div><dt><a href="/small-business-it/#register">Point-of-sale setup</a></dt><dd>Registers, card readers, receipt printers, scanners, staff accounts, and someone there on launch day.</dd></div>
+            <div><dt><a href="/small-business-it/#wifi">Devices and Wi-Fi</a></dt><dd>Wi-Fi that reaches the back room, shared printers, and devices that are ready on day one.</dd></div>
             <div><dt>Plain-English tech planning</dt><dd>What to buy, what to skip, and how it fits together, before you spend the money.</dd></div>
           </dl>
           <aside class="note">
@@ -193,7 +221,15 @@
       </div>
     </section>
 
-    <!-- HOW IT WORKS -->
+    <section class="reading" aria-labelledby="guides-title">
+      <h2 id="guides-title"><a href="/guides/">Free tech guides</a></h2>
+      <ul>
+        <li><a href="/guides/wifi-dead-zones/">Find a Wi-Fi dead zone</a><p>Compare two devices in two rooms.</p></li>
+        <li><a href="/guides/missing-email/">Track down missing email</a><p>Follow a message from phone to computer.</p></li>
+        <li><a href="/guides/pos-setup-checklist/">Check your register setup</a><p>Print a checklist for opening day.</p></li>
+      </ul>
+    </section>
+
     <section class="questions" aria-labelledby="questions-title">
       <h2 id="questions-title">Before you book</h2>
       <details><summary>Can we work remotely?</summary><p>Yes. For email problems or a software walkthrough, we can often work remotely. For a shop’s Wi-Fi or register setup, tell me where you are in Vermont so we can plan a visit.</p></details>
@@ -259,7 +295,7 @@
         <li>
           <a href="/game/">
             <h3>The Journey</h3>
-            <p>Explore Thornwood in this free turn-based RPG. Choose a class, earn legendary gear and challenge the Bell Knight on Lantern Peak.</p>
+            <p>Explore Thornwood in this free turn-based RPG. Choose a class, earn legendary gear and face the Bell Knight and Aurora Moth on Lantern Peak.</p>
             <span class="build-where">Play The Journey</span>
           </a>
         </li>
@@ -279,6 +315,7 @@
 
   <footer class="footer">
     <p>© 2027 Green Mountain Fog, Burlington, Vermont</p>
+    <p><a href="/guides/">Tech guides</a> &nbsp;·&nbsp; <a href="/privacy/">Privacy</a></p>
     <p><a href="/beacon/">Beacon Bay</a> &nbsp;·&nbsp; <a href="/game/">The Journey</a></p>
     <p><a href="/game/guide/">The Journey player guide</a> &nbsp;·&nbsp; <a href="/game/?bell">Play Frost Bell</a></p>
   </footer>
